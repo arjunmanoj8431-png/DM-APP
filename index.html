@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DM — Liquid Glass Couple's Hub</title>
+  <meta name="theme-color" content="#6366f1" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DM" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
   <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -2258,23 +2266,52 @@
       }
 
       let receiptPushTimer = null;
-      function updateMyReadReceipt(markRead = false) {
+      function mergeRemoteReadReceipts(data, path = '/') {
+        if (!data) return false;
+        const receipts = ensureReadReceipts();
+        let changed = false;
+        const applyUser = (uKey, obj) => {
+          if (!obj || typeof obj !== 'object') return;
+          const dTs = Number(obj.deliveredTs) || 0;
+          const rTs = Number(obj.readTs) || 0;
+          if (dTs > (receipts[uKey].deliveredTs || 0)) { receipts[uKey].deliveredTs = dTs; changed = true; }
+          if (rTs > (receipts[uKey].readTs || 0)) { receipts[uKey].readTs = rTs; changed = true; }
+        };
+        if (path === '/' && typeof data === 'object') {
+          if (data.A) applyUser('A', data.A);
+          if (data.B) applyUser('B', data.B);
+        } else if (path === '/A' && typeof data === 'object') {
+          applyUser('A', data);
+        } else if (path === '/B' && typeof data === 'object') {
+          applyUser('B', data);
+        } else if (path === '/A/deliveredTs' && Number(data) > (receipts.A.deliveredTs || 0)) {
+          receipts.A.deliveredTs = Number(data); changed = true;
+        } else if (path === '/A/readTs' && Number(data) > (receipts.A.readTs || 0)) {
+          receipts.A.readTs = Number(data); changed = true;
+        } else if (path === '/B/deliveredTs' && Number(data) > (receipts.B.deliveredTs || 0)) {
+          receipts.B.deliveredTs = Number(data); changed = true;
+        } else if (path === '/B/readTs' && Number(data) > (receipts.B.readTs || 0)) {
+          receipts.B.readTs = Number(data); changed = true;
+        }
+        if (changed) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        }
+        return changed;
+      }
+
+      function updateMyReadReceipt(markRead = false, forcePush = false) {
         const receipts = ensureReadReceipts();
         const partnerKey = getPartnerKey();
         const partnerMsgs = (state.messages || []).filter(m => m.sender === partnerKey);
         if (!partnerMsgs.length) return;
-        const latestTs = Math.max(...partnerMsgs.map(m => m.timestamp || 0));
+        const latestTs = Math.max(...partnerMsgs.map(m => Number(m.timestamp) || 0));
         if (!latestTs) return;
         const mine = receipts[currentUser];
         let changed = false;
         if (latestTs > (mine.deliveredTs || 0)) { mine.deliveredTs = latestTs; changed = true; }
         if (markRead && latestTs > (mine.readTs || 0)) { mine.readTs = latestTs; changed = true; }
-        if (!changed) return;
+        if (!changed && !forcePush) return;
 
-        const now = Date.now();
-        state.lastUpdated = now;
-        if (!state.sectionVersions) state.sectionVersions = {};
-        state.sectionVersions.readReceipts = now;
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 
         const base = getRoomBaseUrl();
@@ -2282,17 +2319,13 @@
         clearTimeout(receiptPushTimer);
         receiptPushTimer = setTimeout(async () => {
           try {
-            const patch = {};
-            patch[`readReceipts/${currentUser}`] = mine;
-            patch.lastUpdated = state.lastUpdated;
-            patch['sectionVersions/readReceipts'] = state.sectionVersions.readReceipts;
-            await fetchWithTimeout(`${base}.json`, {
+            await fetchWithTimeout(`${base}/readReceipts/${currentUser}.json`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(patch)
+              body: JSON.stringify({ deliveredTs: mine.deliveredTs || 0, readTs: mine.readTs || 0 })
             }, 5000);
           } catch (e) {}
-        }, 250);
+        }, 120);
       }
 
       // Ultra-fast single-message PATCH upload (uploads ~200 B instead of entire chat history!)
@@ -2482,6 +2515,8 @@
                         } else {
                           state[k] = arr;
                         }
+                      } else if (k === 'readReceipts') {
+                        mergeRemoteReadReceipts(val, '/');
                       } else {
                         state[k] = val;
                       }
@@ -2553,6 +2588,7 @@
       let liveMsgStream = null;
       let liveTsStream = null;
       let livePresenceStream = null;
+      let liveReceiptStream = null;
       let liveReconnectTimer = null;
       let presenceHeartbeatTimer = null;
       let typingRefreshTimer = null;
@@ -2565,6 +2601,7 @@
         if (liveMsgStream) { try { liveMsgStream.close(); } catch (e) {} liveMsgStream = null; }
         if (liveTsStream) { try { liveTsStream.close(); } catch (e) {} liveTsStream = null; }
         if (livePresenceStream) { try { livePresenceStream.close(); } catch (e) {} livePresenceStream = null; }
+        if (liveReceiptStream) { try { liveReceiptStream.close(); } catch (e) {} liveReceiptStream = null; }
         if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
       }
 
@@ -2756,7 +2793,30 @@
             if (livePresenceStream) { try { livePresenceStream.close(); } catch (e) {} livePresenceStream = null; }
           };
 
+          // Stream 4: Live Read & Delivery Receipts (~60 bytes, immune to device clock differences!)
+          liveReceiptStream = new EventSource(`${base}/readReceipts.json`);
+          const onRecEvent = (ev) => {
+            if (!ev || !ev.data) return;
+            addDownloadedBytes(ev.data.length);
+            try {
+              const payload = JSON.parse(ev.data);
+              if (payload && mergeRemoteReadReceipts(payload.data, payload.path || '/')) {
+                if (currentTab === 'chat') {
+                  const box = document.getElementById('chatMessagesBox');
+                  if (box) preserveChatScrollTop = box.scrollTop;
+                  renderAll();
+                }
+              }
+            } catch (e) {}
+          };
+          liveReceiptStream.addEventListener('put', onRecEvent);
+          liveReceiptStream.addEventListener('patch', onRecEvent);
+          liveReceiptStream.onerror = () => {
+            if (liveReceiptStream) { try { liveReceiptStream.close(); } catch (e) {} liveReceiptStream = null; }
+          };
+
           sendMyPresence(true);
+          if (currentTab === 'chat' && isUnlocked) updateMyReadReceipt(true, true);
           presenceHeartbeatTimer = setInterval(() => {
             if (!document.hidden && isUnlocked) sendMyPresence(true);
           }, 25000);
@@ -2945,6 +3005,7 @@
           startLiveStreams();
           flushPendingMessages();
           pullFromCloud(true, false);
+          if (currentTab === 'chat' && isUnlocked) updateMyReadReceipt(true, true);
         }
       });
       window.addEventListener('pagehide', () => {
@@ -5951,6 +6012,13 @@
         }
       });
     })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
   </script>
 </body>
 </html>

@@ -1,0 +1,9 @@
+{
+  "appId": "com.dm.couplehub",
+  "appName": "DM",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#f8fafc"
+  }
+}
