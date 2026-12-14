@@ -320,6 +320,40 @@ jobs:
           XMLEOF
           cp android/app/src/main/res/layout/bridge_layout_main.xml android/app/src/main/res/layout/capacitor_bridge_layout_main.xml
 
+          cat << 'MAINEOF' > android/app/src/main/java/com/dm/couplehub/MainActivity.java
+          package com.dm.couplehub;
+
+          import android.os.Bundle;
+          import android.webkit.WebView;
+          import androidx.activity.OnBackPressedCallback;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+                          if (wv == null) {
+                              moveTaskToBack(true);
+                              return;
+                          }
+                          wv.evaluateJavascript(
+                              "(function(){ return window.__dmHandleBackPress ? window.__dmHandleBackPress() : 'exit'; })()",
+                              value -> {
+                                  if (value != null && value.contains("exit")) {
+                                      moveTaskToBack(true);
+                                  }
+                              }
+                          );
+                      }
+                  });
+              }
+          }
+          MAINEOF
+
       - name: Add Android permissions (Camera, Mic, Vibrate, Notifications)
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
