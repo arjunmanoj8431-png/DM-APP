@@ -837,6 +837,7 @@
             <select id="ttOwnerInput" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none">
               <option value="A">Partner A</option>
               <option value="B">Partner B</option>
+              <option value="Shared">Shared 💞</option>
             </select>
           </div>
           <div>
@@ -897,7 +898,15 @@
           <label class="block text-xs font-bold text-slate-600 mb-1.5">Exam Date (Optional)</label>
           <input id="examDateInput" type="date" class="w-full px-3.5 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none" />
         </div>
-        <div class="flex justify-end gap-2">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Whose Exam?</label>
+          <select id="examOwnerInput" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none">
+            <option value="Shared">Shared 💞</option>
+            <option value="A">Partner A</option>
+            <option value="B">Partner B</option>
+          </select>
+        </div>
+                <div class="flex justify-end gap-2">
           <button type="button" data-close-modal="examModal" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-600 glass-pill">Cancel</button>
           <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold glass-btn-primary">Add Exam</button>
         </div>
@@ -983,7 +992,15 @@
           <label class="block text-xs font-bold text-slate-600 mb-1.5">Icon Emoji</label>
           <input id="dailyEmojiInput" type="text" value="🧘" maxlength="4" class="w-full px-3.5 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none" />
         </div>
-        <div class="flex justify-end gap-2 pt-1">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Whose Activity?</label>
+          <select id="dailyOwnerInput" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none">
+            <option value="Shared">Shared 💞</option>
+            <option value="A">Partner A</option>
+            <option value="B">Partner B</option>
+          </select>
+        </div>
+                <div class="flex justify-end gap-2 pt-1">
           <button type="button" data-close-modal="dailyModal" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-600 glass-pill">Cancel</button>
           <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold glass-btn-primary">Add Activity</button>
         </div>
@@ -1066,7 +1083,15 @@
           <label class="block text-xs font-bold text-slate-600 mb-1.5">Checklist Items (one per line)</label>
           <textarea id="planChecklistInput" rows="3" placeholder="Book homestay&#10;Pack camera" class="w-full px-3.5 py-2 rounded-2xl glass-inset text-sm focus:outline-none"></textarea>
         </div>
-        <div class="flex justify-end gap-2 pt-1">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Whose Plan?</label>
+          <select id="planOwnerInput" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none">
+            <option value="Shared">Shared 💞</option>
+            <option value="A">Partner A</option>
+            <option value="B">Partner B</option>
+          </select>
+        </div>
+                <div class="flex justify-end gap-2 pt-1">
           <button type="button" data-close-modal="planModal" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-600 glass-pill">Cancel</button>
           <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold glass-btn-primary">Save Plan</button>
         </div>
@@ -1115,7 +1140,15 @@
           <label class="block text-xs font-bold text-slate-600 mb-1.5">Notes</label>
           <textarea id="eventNotesInput" rows="2" placeholder="Reminders..." class="w-full px-3.5 py-2 rounded-2xl glass-inset text-sm focus:outline-none"></textarea>
         </div>
-        <div class="flex justify-end gap-2 pt-1">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Whose Event?</label>
+          <select id="eventOwnerInput" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none">
+            <option value="Shared">Shared 💞</option>
+            <option value="A">Partner A</option>
+            <option value="B">Partner B</option>
+          </select>
+        </div>
+                <div class="flex justify-end gap-2 pt-1">
           <button type="button" data-close-modal="eventModal" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-600 glass-pill">Cancel</button>
           <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold glass-btn-primary">Add Event</button>
         </div>
@@ -1750,6 +1783,14 @@
       let syncConfig = loadSyncConfig();
       let authConfig = loadAuthConfig();
       let currentUser = 'A';
+      let viewProfile = 'A';
+      function canEditOwner(owner) {
+        if (!owner || owner === 'Shared' || owner === 'Both') return true;
+        return owner === currentUser;
+      }
+      function denyEditToast(owner) {
+        showToast(`🔒 View only — only ${getName(owner)} can edit this`, 'error');
+      }
       let authSelectedUser = 'A';
       let isUnlocked = false;
       let pinBuffer = '';
@@ -1757,6 +1798,10 @@
       let ttDayFilter = getTodayDayShort();
       let ttOwnerFilter = 'Both';
       let examPeriodFilter = 'All';
+      let examOwnerFilter = 'All';
+      let dailyOwnerFilter = 'All';
+      let planOwnerFilter = 'All';
+      let eventOwnerFilter = 'All';
       let planFilter = 'All';
       let eventFilter = 'Upcoming';
       let goalFilter = 'All';
@@ -3195,6 +3240,7 @@
 
       function unlockApp(userKey, silentToast = false) {
         currentUser = userKey;
+        viewProfile = userKey;
         authSelectedUser = userKey;
         isUnlocked = true;
         pinBuffer = '';
@@ -3388,20 +3434,27 @@
         const nameA = getName('A');
         const nameB = getName('B');
         document.getElementById('sidebarCoupleLabel').textContent = `${nameA} & ${nameB}`;
+        const activeView = viewProfile || currentUser;
+        const isViewingPartner = activeView !== currentUser;
         const chip = document.getElementById('desktopUserChip');
-        if (chip) chip.textContent = `${state.profiles[currentUser].avatar} Logged in as ${getName(currentUser)}`;
+        if (chip) {
+          chip.textContent = isViewingPartner
+            ? `${state.profiles[currentUser].avatar} ${getName(currentUser)} · 👁️ Viewing ${getName(activeView)}`
+            : `${state.profiles[currentUser].avatar} Logged in as ${getName(currentUser)}`;
+        }
 
         const switchButtons = [
-          { el: document.getElementById('deskSwitchA'), key: 'A', label: `${state.profiles.A.avatar} ${nameA}` },
-          { el: document.getElementById('deskSwitchB'), key: 'B', label: `${state.profiles.B.avatar} ${nameB}` },
-          { el: document.getElementById('mobSwitchA'), key: 'A', label: nameA },
-          { el: document.getElementById('mobSwitchB'), key: 'B', label: nameB }
+          { el: document.getElementById('deskSwitchA'), key: 'A', label: `${'A' === currentUser ? state.profiles.A.avatar : '👁️'} ${nameA}` },
+          { el: document.getElementById('deskSwitchB'), key: 'B', label: `${'B' === currentUser ? state.profiles.B.avatar : '👁️'} ${nameB}` },
+          { el: document.getElementById('mobSwitchA'), key: 'A', label: `${'A' === currentUser ? '' : '👁️ '}${nameA}` },
+          { el: document.getElementById('mobSwitchB'), key: 'B', label: `${'B' === currentUser ? '' : '👁️ '}${nameB}` }
         ];
         switchButtons.forEach(({ el, key, label }) => {
           if (!el) return;
           el.textContent = label;
+          el.title = key === currentUser ? `Your profile (${getName(key)})` : `View ${getName(key)}'s space (read-only)`;
           const isDesk = el.id.startsWith('desk');
-          if (currentUser === key) {
+          if (activeView === key) {
             el.className = isDesk
               ? `py-1.5 px-2 rounded-xl text-xs font-bold transition-all truncate ${key === 'A' ? 'glass-btn-mint' : 'glass-btn-rose'}`
               : `px-2 py-1 rounded-lg text-[11px] font-bold transition-all max-w-[68px] truncate ${key === 'A' ? 'glass-btn-mint' : 'glass-btn-rose'}`;
@@ -3439,7 +3492,15 @@
         const ttOwnerSelect = document.getElementById('ttOwnerInput');
         if (ttOwnerSelect) { ttOwnerSelect.options[0].textContent = `${nameA}'s Timetable`; ttOwnerSelect.options[1].textContent = `${nameB}'s Timetable`; }
         const etOwnerSelect = document.getElementById('etOwnerInput');
-        if (etOwnerSelect) { etOwnerSelect.options[1].textContent = nameA; etOwnerSelect.options[2].textContent = nameB; }
+        if (etOwnerSelect) { etOwnerSelect.options[0].textContent = 'Shared 💞'; etOwnerSelect.options[1].textContent = nameA; etOwnerSelect.options[2].textContent = nameB; }
+        ['examOwnerInput', 'dailyOwnerInput', 'planOwnerInput', 'eventOwnerInput'].forEach(selId => {
+          const sel = document.getElementById(selId);
+          if (sel && sel.options.length >= 3) {
+            sel.options[0].textContent = 'Shared 💞';
+            sel.options[1].textContent = nameA;
+            sel.options[2].textContent = nameB;
+          }
+        });
 
         updateSyncUI();
         updateStorageMeters();
@@ -4539,17 +4600,19 @@
                 ${DAYS_LIST.map(d => `<button data-tt-day="${d}" class="shrink-0 px-3 py-1.5 rounded-2xl text-xs font-bold transition-all ${ttDayFilter === d ? 'glass-btn-primary' : 'glass-pill text-slate-600'}">${d}${d === getTodayDayShort() ? ' •' : ''}</button>`).join('')}
               </div>
               <div class="flex items-center gap-2">
-                <div class="inline-flex glass-inset p-1 rounded-2xl text-xs font-bold">
-                  <button data-tt-owner="Both" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'Both' ? 'glass-btn-primary' : 'text-slate-600'}">Both</button>
+                <div class="inline-flex glass-inset p-1 rounded-2xl text-xs font-bold overflow-x-auto no-scrollbar">
+                  <button data-tt-owner="Both" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'Both' ? 'glass-btn-primary' : 'text-slate-600'}">All</button>
                   <button data-tt-owner="A" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'A' ? 'glass-btn-mint' : 'text-slate-600'}">${escapeHtml(nameA)}</button>
                   <button data-tt-owner="B" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'B' ? 'glass-btn-rose' : 'text-slate-600'}">${escapeHtml(nameB)}</button>
+                  <button data-tt-owner="Shared" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'Shared' ? 'glass-btn-primary' : 'text-slate-600'}">Shared 💞</button>
                 </div>
                 <button data-open-modal="timetableModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl glass-btn-primary text-xs font-bold shrink-0"><i data-lucide="plus" class="w-4 h-4"></i> Add Slot</button>
               </div>
             </div>
-            <div class="grid grid-cols-1 ${ttOwnerFilter === 'Both' ? 'md:grid-cols-2' : ''} gap-4">
+            <div class="grid grid-cols-1 ${ttOwnerFilter === 'Both' ? 'md:grid-cols-3' : ''} gap-4">
               ${ttOwnerFilter === 'Both' || ttOwnerFilter === 'A' ? renderCol('A', nameA, 'glass-tint-mint') : ''}
               ${ttOwnerFilter === 'Both' || ttOwnerFilter === 'B' ? renderCol('B', nameB, 'glass-tint-blush') : ''}
+              ${ttOwnerFilter === 'Both' || ttOwnerFilter === 'Shared' ? renderCol('Shared', 'Shared 💞', 'glass-tint-violet') : ''}
             </div>
           </div>
         `;
@@ -4557,9 +4620,11 @@
 
       // VIEW 4: EXAM PREP (with ⭐ Important toggle)
       function renderExamsView() {
-        const activeExam = state.exams.find(e => e.id === state.activeExamId) || state.exams[0] || null;
+        const nameA = getName('A'), nameB = getName('B');
+        const visibleExams = state.exams.filter(ex => examOwnerFilter === 'All' || (ex.owner || 'Shared') === examOwnerFilter);
+        const activeExam = visibleExams.find(e => e.id === state.activeExamId) || visibleExams[0] || null;
         if (activeExam && state.activeExamId !== activeExam.id) state.activeExamId = activeExam.id;
-        const targetsForExam = activeExam ? state.examTargets.filter(t => t.examId === activeExam.id && (examPeriodFilter === 'All' || t.period === examPeriodFilter)) : [];
+        const targetsForExam = activeExam ? state.examTargets.filter(t => t.examId === activeExam.id && (examPeriodFilter === 'All' || t.period === examPeriodFilter) && (examOwnerFilter === 'All' || (t.owner || 'Shared') === examOwnerFilter)) : [];
         const periodSummary = ['Today', 'Weekly', 'Monthly'].map(p => {
           const list = activeExam ? state.examTargets.filter(t => t.examId === activeExam.id && t.period === p) : [];
           return { period: p, count: list.length, avg: list.length ? Math.round(list.reduce((a, t) => a + calcPct(t.current, t.target), 0) / list.length) : 0 };
@@ -4570,10 +4635,18 @@
             <div class="glass-card rounded-3xl p-4 space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <h3 class="font-extrabold text-slate-800 text-sm">Competitive Exams</h3>
-                <button data-open-modal="examModal" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-2xl glass-btn-primary text-xs font-bold"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Exam</button>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <div class="inline-flex glass-inset p-1 rounded-2xl text-[11px] font-bold">
+                    <button data-action="set-owner-filter" data-scope="exam" data-owner="All" class="px-2.5 py-1 rounded-xl ${examOwnerFilter === 'All' ? 'glass-btn-primary' : 'text-slate-600'}">All</button>
+                    <button data-action="set-owner-filter" data-scope="exam" data-owner="A" class="px-2.5 py-1 rounded-xl ${examOwnerFilter === 'A' ? 'glass-btn-mint' : 'text-slate-600'}">${escapeHtml(nameA)}</button>
+                    <button data-action="set-owner-filter" data-scope="exam" data-owner="B" class="px-2.5 py-1 rounded-xl ${examOwnerFilter === 'B' ? 'glass-btn-rose' : 'text-slate-600'}">${escapeHtml(nameB)}</button>
+                    <button data-action="set-owner-filter" data-scope="exam" data-owner="Shared" class="px-2.5 py-1 rounded-xl ${examOwnerFilter === 'Shared' ? 'glass-btn-primary' : 'text-slate-600'}">Shared 💞</button>
+                  </div>
+                  <button data-open-modal="examModal" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-2xl glass-btn-primary text-xs font-bold"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Exam</button>
+                </div>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
-                ${state.exams.map(ex => {
+                ${visibleExams.map(ex => {
                   const isSel = activeExam && ex.id === activeExam.id;
                   const d = ex.date ? daysUntil(ex.date) : null;
                   return `
@@ -4639,17 +4712,26 @@
       // VIEW 5: DAILY TRACKER
       function renderDailyView() {
         const nameA = getName('A'), nameB = getName('B'), today = todayISO();
+        const visibleDaily = state.dailyActivities.filter(act => dailyOwnerFilter === 'All' || (act.owner || 'Shared') === dailyOwnerFilter);
         return `
           <div class="space-y-4 animate-in">
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div>
                 <h3 class="font-extrabold text-slate-800 text-sm">Daily Log · ${formatDatePretty(today)}</h3>
                 <p class="text-xs text-slate-500">Logging as <strong class="text-indigo-700">${escapeHtml(getName(currentUser))}</strong></p>
               </div>
-              <button data-open-modal="dailyModal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl glass-btn-primary text-xs font-bold shrink-0"><i data-lucide="plus" class="w-4 h-4"></i> Add Activity</button>
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="inline-flex glass-inset p-1 rounded-2xl text-[11px] font-bold">
+                  <button data-action="set-owner-filter" data-scope="daily" data-owner="All" class="px-2.5 py-1 rounded-xl ${dailyOwnerFilter === 'All' ? 'glass-btn-primary' : 'text-slate-600'}">All</button>
+                  <button data-action="set-owner-filter" data-scope="daily" data-owner="A" class="px-2.5 py-1 rounded-xl ${dailyOwnerFilter === 'A' ? 'glass-btn-mint' : 'text-slate-600'}">${escapeHtml(nameA)}</button>
+                  <button data-action="set-owner-filter" data-scope="daily" data-owner="B" class="px-2.5 py-1 rounded-xl ${dailyOwnerFilter === 'B' ? 'glass-btn-rose' : 'text-slate-600'}">${escapeHtml(nameB)}</button>
+                  <button data-action="set-owner-filter" data-scope="daily" data-owner="Shared" class="px-2.5 py-1 rounded-xl ${dailyOwnerFilter === 'Shared' ? 'glass-btn-primary' : 'text-slate-600'}">Shared 💞</button>
+                </div>
+                <button data-open-modal="dailyModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl glass-btn-primary text-xs font-bold shrink-0"><i data-lucide="plus" class="w-4 h-4"></i> Add Activity</button>
+              </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${state.dailyActivities.map(act => {
+              ${visibleDaily.map(act => {
                 const valA = getDailyLogged(act, 'A'), valB = getDailyLogged(act, 'B'), myVal = getDailyLogged(act, currentUser);
                 return `
                   <div class="glass-card rounded-3xl p-4 space-y-3.5">
@@ -4693,8 +4775,10 @@
 
       // VIEW 6: SHARED PLANS (with ⭐ Important)
       function renderPlansView() {
+        const nameA = getName('A'), nameB = getName('B');
         const categories = ['All', 'Important', 'Date Ideas', 'Trips', 'Watch & Eat', 'Completed'];
         const filtered = state.plans.filter(p => {
+          if (planOwnerFilter !== 'All' && (p.owner || 'Shared') !== planOwnerFilter) return false;
           if (planFilter === 'All') return !p.done;
           if (planFilter === 'Important') return Boolean(p.important);
           if (planFilter === 'Completed') return p.done;
@@ -4703,6 +4787,12 @@
 
         return `
           <div class="space-y-4 animate-in">
+            <div class="inline-flex glass-inset p-1 rounded-2xl text-[11px] font-bold">
+              <button data-action="set-owner-filter" data-scope="plan" data-owner="All" class="px-2.5 py-1 rounded-xl ${planOwnerFilter === 'All' ? 'glass-btn-primary' : 'text-slate-600'}">All</button>
+              <button data-action="set-owner-filter" data-scope="plan" data-owner="A" class="px-2.5 py-1 rounded-xl ${planOwnerFilter === 'A' ? 'glass-btn-mint' : 'text-slate-600'}">${escapeHtml(nameA)}</button>
+              <button data-action="set-owner-filter" data-scope="plan" data-owner="B" class="px-2.5 py-1 rounded-xl ${planOwnerFilter === 'B' ? 'glass-btn-rose' : 'text-slate-600'}">${escapeHtml(nameB)}</button>
+              <button data-action="set-owner-filter" data-scope="plan" data-owner="Shared" class="px-2.5 py-1 rounded-xl ${planOwnerFilter === 'Shared' ? 'glass-btn-primary' : 'text-slate-600'}">Shared 💞</button>
+            </div>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 ${categories.map(cat => `<button data-plan-filter="${cat}" class="shrink-0 px-3 py-1.5 rounded-2xl text-xs font-bold ${planFilter === cat ? 'glass-btn-primary' : 'glass-pill text-slate-600'}">${cat === 'Important' ? '⭐ Important' : escapeHtml(cat)}</button>`).join('')}
@@ -4747,14 +4837,22 @@
 
       // VIEW 7: EVENTS (with ⭐ Important)
       function renderEventsView() {
+        const nameA = getName('A'), nameB = getName('B');
         const sorted = [...state.events].sort((a, b) => a.date.localeCompare(b.date));
         const filtered = sorted.filter(ev => {
+          if (eventOwnerFilter !== 'All' && (ev.owner || 'Shared') !== eventOwnerFilter) return false;
           const d = daysUntil(ev.date);
           if (eventFilter === 'Important') return Boolean(ev.important);
           return eventFilter === 'Upcoming' ? (d === null || d >= 0) : (d !== null && d < 0);
         });
         return `
           <div class="space-y-4 animate-in">
+            <div class="inline-flex glass-inset p-1 rounded-2xl text-[11px] font-bold">
+              <button data-action="set-owner-filter" data-scope="event" data-owner="All" class="px-2.5 py-1 rounded-xl ${eventOwnerFilter === 'All' ? 'glass-btn-primary' : 'text-slate-600'}">All</button>
+              <button data-action="set-owner-filter" data-scope="event" data-owner="A" class="px-2.5 py-1 rounded-xl ${eventOwnerFilter === 'A' ? 'glass-btn-mint' : 'text-slate-600'}">${escapeHtml(nameA)}</button>
+              <button data-action="set-owner-filter" data-scope="event" data-owner="B" class="px-2.5 py-1 rounded-xl ${eventOwnerFilter === 'B' ? 'glass-btn-rose' : 'text-slate-600'}">${escapeHtml(nameB)}</button>
+              <button data-action="set-owner-filter" data-scope="event" data-owner="Shared" class="px-2.5 py-1 rounded-xl ${eventOwnerFilter === 'Shared' ? 'glass-btn-primary' : 'text-slate-600'}">Shared 💞</button>
+            </div>
             <div class="flex items-center justify-between gap-3 flex-wrap">
               <div class="inline-flex glass-inset p-1 rounded-2xl text-xs font-bold">
                 <button data-event-filter="Upcoming" class="px-3 py-1.5 rounded-xl ${eventFilter === 'Upcoming' ? 'glass-btn-primary' : 'text-slate-600'}">Upcoming</button>
@@ -4880,7 +4978,7 @@
 
         const countA = state.visionBoard.filter(v => v.owner === 'A').length;
         const countB = state.visionBoard.filter(v => v.owner === 'B').length;
-        const countDone = state.visionBoard.filter(v => v.status === 'achieved').length;
+        const countShared = state.visionBoard.filter(v => v.owner === 'Shared').length;
 
         const catIcons = { Travel: '✈️', Home: '🏡', Career: '💼', Health: '💪', Couple: '💖', Dream: '✨' };
         const statusMeta = {
@@ -4900,9 +4998,9 @@
                 <div class="text-[11px] font-bold text-rose-800 truncate">${escapeHtml(nameB)}</div>
                 <div class="text-lg font-extrabold text-slate-800">${countB}</div>
               </button>
-              <button data-action="set-vision-filter" data-filter="All" class="p-2.5 rounded-2xl glass-tint-violet text-center active:scale-95">
-                <div class="text-[11px] font-bold text-indigo-800">Achieved</div>
-                <div class="text-lg font-extrabold text-slate-800">${countDone} / ${state.visionBoard.length}</div>
+              <button data-action="set-vision-filter" data-filter="Shared" class="p-2.5 rounded-2xl glass-tint-violet text-center active:scale-95">
+                <div class="text-[11px] font-bold text-indigo-800">Shared 💞</div>
+                <div class="text-lg font-extrabold text-slate-800">${countShared}</div>
               </button>
             </div>
 
@@ -5128,14 +5226,22 @@
         }
 
         renderChrome();
-        if (currentTab === 'home') main.innerHTML = renderHomeView();
-        else if (currentTab === 'timetable') main.innerHTML = renderTimetableView();
-        else if (currentTab === 'exams') main.innerHTML = renderExamsView();
-        else if (currentTab === 'daily') main.innerHTML = renderDailyView();
-        else if (currentTab === 'plans') main.innerHTML = renderPlansView();
-        else if (currentTab === 'events') main.innerHTML = renderEventsView();
-        else if (currentTab === 'goals') main.innerHTML = renderGoalsView();
-        else if (currentTab === 'vision') main.innerHTML = renderVisionBoardView();
+        let pageHtml = '';
+        if (currentTab === 'home') pageHtml = renderHomeView();
+        else if (currentTab === 'timetable') pageHtml = renderTimetableView();
+        else if (currentTab === 'exams') pageHtml = renderExamsView();
+        else if (currentTab === 'daily') pageHtml = renderDailyView();
+        else if (currentTab === 'plans') pageHtml = renderPlansView();
+        else if (currentTab === 'events') pageHtml = renderEventsView();
+        else if (currentTab === 'goals') pageHtml = renderGoalsView();
+        else if (currentTab === 'vision') pageHtml = renderVisionBoardView();
+        const viewingBanner = (viewProfile && viewProfile !== currentUser) ? `
+          <div class="mb-3 px-3.5 py-2 rounded-2xl glass-tint-violet flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-indigo-900 truncate">👁️ Viewing <strong>${escapeHtml(getName(viewProfile))}</strong> (View only · Logged in as ${escapeHtml(getName(currentUser))})</span>
+            <button type="button" data-switch-user="${currentUser}" class="px-2.5 py-1 rounded-xl bg-indigo-600 text-white text-[11px] font-extrabold shrink-0">Back to Me</button>
+          </div>
+        ` : '';
+        main.innerHTML = viewingBanner + pageHtml;
 
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
       }
@@ -5509,7 +5615,25 @@
         if (navBtn) { currentTab = navBtn.dataset.nav; renderAll(); return; }
 
         const switchBtn = e.target.closest('[data-switch-user]');
-        if (switchBtn) { currentUser = switchBtn.dataset.switchUser; if (isUnlocked) saveSessionState(true, currentUser); showToast(`Switched to ${getName(currentUser)}`); renderAll(); return; }
+        if (switchBtn) {
+          const targetKey = switchBtn.dataset.switchUser;
+          viewProfile = targetKey;
+          // Focus section filters on the viewed profile without changing your logged-in account
+          ttOwnerFilter = targetKey;
+          examOwnerFilter = targetKey;
+          dailyOwnerFilter = targetKey;
+          planOwnerFilter = targetKey;
+          eventOwnerFilter = targetKey;
+          goalFilter = targetKey;
+          visionFilter = targetKey;
+          if (targetKey === currentUser) {
+            showToast(`Back to your view (${getName(currentUser)})`);
+          } else {
+            showToast(`👁️ Viewing ${getName(targetKey)} (View only — still logged in as ${getName(currentUser)})`);
+          }
+          renderAll();
+          return;
+        }
 
         const openModalBtn = e.target.closest('[data-open-modal]');
         if (openModalBtn) { openModal(openModalBtn.dataset.openModal); return; }
@@ -5597,10 +5721,10 @@
           if (ev) { ev.important = !ev.important; saveState(false, 'events'); renderAll(); showToast(ev.important ? 'Saved as Important ⭐' : 'Removed Important'); }
         } else if (action === 'star-goal') {
           const g = state.goals.find(x => x.id === id);
-          if (g) { g.important = !g.important; saveState(false, 'goals'); renderAll(); showToast(g.important ? 'Saved as Important ⭐' : 'Removed Important'); }
+          if (g) { if (!canEditOwner(g.owner)) { denyEditToast(g.owner); return; } g.important = !g.important; saveState(false, 'goals'); renderAll(); showToast(g.important ? 'Saved as Important ⭐' : 'Removed Important'); }
         } else if (action === 'star-exam-target') {
           const t = state.examTargets.find(x => x.id === id);
-          if (t) { t.important = !t.important; saveState(false, 'examTargets'); renderAll(); showToast(t.important ? 'Saved as Important ⭐' : 'Removed Important'); }
+          if (t) { if (!canEditOwner(t.owner)) { denyEditToast(t.owner); return; } t.important = !t.important; saveState(false, 'examTargets'); renderAll(); showToast(t.important ? 'Saved as Important ⭐' : 'Removed Important'); }
         }
         // Granular Storage Cleanup Actions
         else if (action === 'clean-chat-nonstarred') {
@@ -5850,9 +5974,11 @@
             msg.reactions[actionBtn.dataset.emoji] = list;
             saveState(false, 'messages'); renderAll();
           }
-        } else if (action === 'delete-slot') { state.timetable = state.timetable.filter(s => s.id !== id); saveState(false, 'timetable'); renderAll(); }
+        } else if (action === 'delete-slot') { const s = state.timetable.find(x => x.id === id); if (s && !canEditOwner(s.owner)) { denyEditToast(s.owner); return; } state.timetable = state.timetable.filter(x => x.id !== id); saveState(false, 'timetable'); renderAll(); }
         else if (action === 'select-exam') { state.activeExamId = id; saveState(); renderAll(); }
         else if (action === 'delete-exam') {
+          const exObj = state.exams.find(ex => ex.id === id);
+          if (exObj && !canEditOwner(exObj.owner)) { denyEditToast(exObj.owner); return; }
           state.exams = state.exams.filter(ex => ex.id !== id);
           state.examTargets = state.examTargets.filter(t => t.examId !== id);
           if (state.activeExamId === id) state.activeExamId = state.exams[0] ? state.exams[0].id : null;
@@ -5860,13 +5986,14 @@
         } else if (action === 'step-exam-target') {
           const t = state.examTargets.find(x => x.id === id);
           if (t) {
+            if (!canEditOwner(t.owner)) { denyEditToast(t.owner); return; }
             const prev = calcPct(t.current, t.target);
             t.current = Math.max(0, Number(t.current) + (Number(actionBtn.dataset.dir) || 1));
             logActivity(`updated "${t.title}" to ${t.current}/${t.target} ${t.unit}`);
             if (prev < 100 && calcPct(t.current, t.target) >= 100) fireConfetti();
             saveState(false, 'examTargets'); renderAll();
           }
-        } else if (action === 'delete-exam-target') { state.examTargets = state.examTargets.filter(x => x.id !== id); saveState(false, 'examTargets'); renderAll(); }
+        } else if (action === 'delete-exam-target') { const t = state.examTargets.find(x => x.id === id); if (t && !canEditOwner(t.owner)) { denyEditToast(t.owner); return; } state.examTargets = state.examTargets.filter(x => x.id !== id); saveState(false, 'examTargets'); renderAll(); }
         else if (action === 'log-daily-step') {
           const act = state.dailyActivities.find(x => x.id === id);
           if (act) {
@@ -5890,21 +6017,22 @@
             if (calcPct(val, act.target) >= 100) fireConfetti();
             saveState(false, 'dailyActivities'); renderAll(); showToast(`Saved ${act.name}`, 'success');
           }
-        } else if (action === 'delete-daily') { state.dailyActivities = state.dailyActivities.filter(x => x.id !== id); saveState(false, 'dailyActivities'); renderAll(); }
+        } else if (action === 'delete-daily') { const act = state.dailyActivities.find(x => x.id === id); if (act && !canEditOwner(act.owner)) { denyEditToast(act.owner); return; } state.dailyActivities = state.dailyActivities.filter(x => x.id !== id); saveState(false, 'dailyActivities'); renderAll(); }
         else if (action === 'toggle-plan-done') {
           const p = state.plans.find(x => x.id === id);
-          if (p) { p.done = !p.done; if (p.done) fireConfetti(); saveState(false, 'plans'); renderAll(); }
-        } else if (action === 'delete-plan') { state.plans = state.plans.filter(x => x.id !== id); saveState(false, 'plans'); renderAll(); }
+          if (p) { if (!canEditOwner(p.owner)) { denyEditToast(p.owner); return; } p.done = !p.done; if (p.done) fireConfetti(); saveState(false, 'plans'); renderAll(); }
+        } else if (action === 'delete-plan') { const p = state.plans.find(x => x.id === id); if (p && !canEditOwner(p.owner)) { denyEditToast(p.owner); return; } state.plans = state.plans.filter(x => x.id !== id); saveState(false, 'plans'); renderAll(); }
         else if (action === 'promote-plan') {
           const p = state.plans.find(x => x.id === id);
           if (p) { document.getElementById('eventTitleInput').value = p.title; document.getElementById('eventNotesInput').value = p.notes || ''; document.getElementById('eventDateInput').value = todayISO(3); openModal('eventModal'); }
         } else if (action === 'toggle-rsvp') {
           const ev = state.events.find(x => x.id === id);
           if (ev) { if (!ev.rsvp) ev.rsvp = {}; ev.rsvp[currentUser] = !ev.rsvp[currentUser]; saveState(false, 'events'); renderAll(); }
-        } else if (action === 'delete-event') { state.events = state.events.filter(x => x.id !== id); saveState(false, 'events'); renderAll(); }
+        } else if (action === 'delete-event') { const ev = state.events.find(x => x.id === id); if (ev && !canEditOwner(ev.owner)) { denyEditToast(ev.owner); return; } state.events = state.events.filter(x => x.id !== id); saveState(false, 'events'); renderAll(); }
         else if (action === 'step-goal') {
           const g = state.goals.find(x => x.id === id);
           if (g) {
+            if (!canEditOwner(g.owner)) { denyEditToast(g.owner); return; }
             const prev = calcPct(g.current, g.target);
             g.current = Math.max(0, Number(g.current) + (Number(actionBtn.dataset.dir) || 1) * (Number(g.step) || 1));
             if (prev < 100 && calcPct(g.current, g.target) >= 100) fireConfetti();
@@ -5913,6 +6041,7 @@
         } else if (action === 'open-update-goal') {
           const g = state.goals.find(x => x.id === id);
           if (g) {
+            if (!canEditOwner(g.owner)) { denyEditToast(g.owner); return; }
             document.getElementById('updateGoalId').value = g.id;
             document.getElementById('updateGoalModalTitle').textContent = g.title;
             document.getElementById('updateGoalUnit').textContent = g.unit;
@@ -5928,6 +6057,13 @@
           const tName = getName(actionBtn.dataset.target);
           state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `👏 Proud of your progress today, ${tName}!`, timestamp: Date.now(), starred: false, reactions: {} });
           fireConfetti(); saveState(false, 'messages'); renderAll(); showToast(`Cheered ${tName}!`, 'success');
+        } else if (action === 'set-owner-filter') {
+          const sc = actionBtn.dataset.scope, own = actionBtn.dataset.owner || 'All';
+          if (sc === 'exam') examOwnerFilter = own;
+          else if (sc === 'daily') dailyOwnerFilter = own;
+          else if (sc === 'plan') planOwnerFilter = own;
+          else if (sc === 'event') eventOwnerFilter = own;
+          renderAll();
         } else if (action === 'set-vision-filter') {
           visionFilter = actionBtn.dataset.filter || 'All';
           renderAll();
@@ -5966,7 +6102,7 @@
           saveState(false, 'visionBoard');
           renderAll();
           showToast('Vision removed', 'default');
-        } else if (action === 'delete-goal') { state.goals = state.goals.filter(x => x.id !== id); saveState(false, 'goals'); renderAll(); }
+        } else if (action === 'delete-goal') { const g = state.goals.find(x => x.id === id); if (g && !canEditOwner(g.owner)) { denyEditToast(g.owner); return; } state.goals = state.goals.filter(x => x.id !== id); saveState(false, 'goals'); renderAll(); }
       });
 
       document.getElementById('quickUnlockBtn').addEventListener('click', () => unlockApp(authSelectedUser));
@@ -6013,7 +6149,7 @@
       document.getElementById('examForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const name = document.getElementById('examNameInput').value.trim(); if (!name) return;
-        const ex = { id: uid(), name, date: document.getElementById('examDateInput').value };
+        const ex = { id: uid(), name, date: document.getElementById('examDateInput').value, owner: document.getElementById('examOwnerInput').value || 'Shared' };
         state.exams.push(ex); state.activeExamId = ex.id;
         saveState(); e.target.reset(); closeModal('examModal'); renderAll(); showToast(`Added ${name}`, 'success');
       });
@@ -6030,7 +6166,7 @@
         e.preventDefault();
         const name = document.getElementById('dailyNameInput').value.trim(), target = Number(document.getElementById('dailyTargetInput').value);
         if (!name || !target) return;
-        state.dailyActivities.push({ id: uid(), name, emoji: document.getElementById('dailyEmojiInput').value.trim() || '✨', target, step: Number(document.getElementById('dailyStepInput').value) || 1, unit: document.getElementById('dailyUnitInput').value.trim() || 'mins', logs: {} });
+        state.dailyActivities.push({ id: uid(), name, owner: document.getElementById('dailyOwnerInput').value || 'Shared', emoji: document.getElementById('dailyEmojiInput').value.trim() || '✨', target, step: Number(document.getElementById('dailyStepInput').value) || 1, unit: document.getElementById('dailyUnitInput').value.trim() || 'mins', logs: {} });
         saveState(false, 'dailyActivities'); e.target.reset(); closeModal('dailyModal'); renderAll(); showToast('Activity added!', 'success');
       });
 
@@ -6059,7 +6195,7 @@
         e.preventDefault();
         const title = document.getElementById('planTitleInput').value.trim(); if (!title) return;
         const checklist = document.getElementById('planChecklistInput').value.split('\n').map(s => s.trim()).filter(Boolean).map(text => ({ id: uid(), text, done: false }));
-        state.plans.unshift({ id: uid(), title, category: document.getElementById('planCategoryInput').value, priority: document.getElementById('planPriorityInput').value, notes: document.getElementById('planNotesInput').value.trim(), createdBy: currentUser, done: false, important: false, checklist });
+        state.plans.unshift({ id: uid(), title, owner: document.getElementById('planOwnerInput').value || 'Shared', category: document.getElementById('planCategoryInput').value, priority: document.getElementById('planPriorityInput').value, notes: document.getElementById('planNotesInput').value.trim(), createdBy: currentUser, done: false, important: false, checklist });
         saveState(false, 'plans'); e.target.reset(); closeModal('planModal'); currentTab = 'plans'; renderAll(); showToast('Plan added!', 'success');
       });
 
@@ -6068,7 +6204,7 @@
         const title = document.getElementById('eventTitleInput').value.trim(), date = document.getElementById('eventDateInput').value;
         if (!title || !date) return;
         const rsvp = { A: false, B: false }; rsvp[currentUser] = true;
-        state.events.push({ id: uid(), title, date, time: document.getElementById('eventTimeInput').value, location: document.getElementById('eventLocationInput').value.trim(), type: document.getElementById('eventTypeInput').value, notes: document.getElementById('eventNotesInput').value.trim(), createdBy: currentUser, important: false, rsvp });
+        state.events.push({ id: uid(), title, owner: document.getElementById('eventOwnerInput').value || 'Shared', date, time: document.getElementById('eventTimeInput').value, location: document.getElementById('eventLocationInput').value.trim(), type: document.getElementById('eventTypeInput').value, notes: document.getElementById('eventNotesInput').value.trim(), createdBy: currentUser, important: false, rsvp });
         saveState(false, 'events'); e.target.reset(); closeModal('eventModal'); currentTab = 'events'; renderAll(); showToast('Event added!', 'success');
       });
 
