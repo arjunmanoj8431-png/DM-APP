@@ -1208,6 +1208,54 @@
   </div>
 
   <!-- MODAL: Settings (Profiles, PIN / App Lock, Ultra-Low Data Firebase Sync, Backup) -->
+  <!-- Modal: Add Custom Emoji / Sticker / GIF Pack -->
+  <div id="customPackModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col max-h-[86dvh] animate-in">
+      <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between shrink-0">
+        <h3 class="font-extrabold text-slate-800">Add Custom Pack ✨</h3>
+        <button data-close-modal="customPackModal" class="p-1.5 rounded-xl glass-pill text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="customPackForm" class="p-5 space-y-3.5 overflow-y-auto">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Pack Type</label>
+            <select id="customPackType" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-xs font-bold text-slate-700 focus:outline-none">
+              <option value="sticker">Sticker Pack</option>
+              <option value="gif">GIF Pack</option>
+              <option value="emoji">Emoji Pack</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Pack Name</label>
+            <input id="customPackName" type="text" required placeholder="e.g., Cute Cats, Memes" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+        </div>
+
+        <div id="customPackEmojiWrap" class="hidden space-y-1.5">
+          <label class="block text-[11px] font-bold text-slate-500">Paste Your Favorite Emojis</label>
+          <textarea id="customPackEmojiInput" rows="3" placeholder="🫶 🥹 🫂 🧿 🫠 ✨ 🔥 😘 ❤️‍🔥 🐻" class="w-full px-3.5 py-2.5 rounded-2xl glass-inset text-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"></textarea>
+        </div>
+
+        <div id="customPackMediaWrap" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Upload Stickers / GIFs from Phone (select multiple)</label>
+            <label class="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-2xl glass-pill text-xs font-bold text-indigo-700 cursor-pointer">
+              <i data-lucide="images" class="w-4 h-4"></i> Pick Stickers or GIFs
+              <input id="customPackFilesInput" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <div id="customPackFilesStatus" class="text-[11px] text-slate-500 mt-1.5">No files selected yet.</div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Or Paste Direct GIF / Sticker URLs (one per line)</label>
+            <textarea id="customPackUrlsInput" rows="2" placeholder="https://media.tenor.com/.../cute.gif" class="w-full px-3 py-2 rounded-2xl glass-inset text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"></textarea>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-2xl glass-btn-primary text-sm font-extrabold">Save Pack</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Add Vision Board Card -->
   <div id="visionModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col max-h-[86dvh] animate-in">
@@ -1684,6 +1732,7 @@
             { id: 'e2', title: 'New Year Eve Countdown', date: todayISO(17), time: '21:00', location: 'Home Terrace', type: 'Milestone', notes: 'Review 2026 wins and exam roadmap.', createdBy: 'B', important: true, rsvp: { A: true, B: false } }
           ],
           visionBoard: [],
+          customPacks: [],
           goals: [
             { id: 'g1', title: 'Vacation Savings Fund', owner: 'Shared', category: 'Savings', current: 18500, target: 30000, step: 1500, unit: '₹', deadline: todayISO(45), lastUpdatedBy: 'B', cheers: 2, important: true },
             { id: 'g2', title: 'Consistent 20-Day Fitness Streak', owner: 'A', category: 'Fitness', current: 14, target: 20, step: 1, unit: 'days', deadline: todayISO(16), lastUpdatedBy: 'A', cheers: 3, important: false },
@@ -1715,6 +1764,10 @@
       let pendingVisionPhoto = '';
       let chatTrayOpen = false;
       let chatTrayTab = 'emoji';
+      let chatTrayPackId = 'prebuilt';
+      let pendingCustomPackItems = [];
+      let lastRenderedAuxSig = '';
+      let lastRenderedHeaderSig = '';
       let syncInterval = null;
       let isSyncing = false;
       let syncConnected = false;
@@ -1756,8 +1809,28 @@
         return getStarterData();
       }
 
-      const SYNC_ARRAY_SECTIONS = ['messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'activity'];
-      const SYNC_ALL_SECTIONS = ['profiles', 'authConfig', 'e2eeBundle', 'readReceipts', 'messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'activity', 'activeCall'];
+      const SYNC_ARRAY_SECTIONS = ['messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'activity'];
+      const SYNC_ALL_SECTIONS = ['profiles', 'authConfig', 'e2eeBundle', 'readReceipts', 'messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'activity', 'activeCall'];
+
+      let localSaveTimer = null;
+      function flushLocalSaveNow() {
+        clearTimeout(localSaveTimer);
+        localSaveTimer = null;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+      function scheduleLocalSave(updateMeters = true) {
+        clearTimeout(localSaveTimer);
+        localSaveTimer = setTimeout(() => {
+          localSaveTimer = null;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          if (updateMeters) {
+            const sm = document.getElementById('settingsModal');
+            if (sm && !sm.classList.contains('hidden')) updateStorageMeters();
+          }
+        }, 320);
+      }
+      window.addEventListener('pagehide', flushLocalSaveNow);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) flushLocalSaveNow(); });
 
       function saveState(skipCloudPush = false, partialNode = null) {
         const now = Date.now();
@@ -1769,8 +1842,7 @@
         } else {
           SYNC_ALL_SECTIONS.forEach(k => { state.sectionVersions[k] = now; });
         }
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-        updateStorageMeters();
+        scheduleLocalSave(true);
         if (!skipCloudPush && syncConfig.url && syncConfig.room) {
           pushToCloud(partialNode);
         }
@@ -3970,31 +4042,54 @@
       }
 
       function renderChatAuxPanelsHtml() {
+        if (!Array.isArray(state.customPacks)) state.customPacks = [];
+        const tabPacks = state.customPacks.filter(pk => pk.type === chatTrayTab);
+        const activeCustomPack = chatTrayPackId !== 'prebuilt' ? tabPacks.find(pk => pk.id === chatTrayPackId) : null;
+        if (chatTrayPackId !== 'prebuilt' && !activeCustomPack) chatTrayPackId = 'prebuilt';
+
         let trayContent = '';
         if (chatTrayOpen) {
-          if (chatTrayTab === 'emoji') {
-            trayContent = `<div class="grid grid-cols-8 sm:grid-cols-10 gap-1 p-2.5 max-h-40 overflow-y-auto">${EMOJI_LIST.map(em => `<button type="button" data-action="insert-emoji" data-emoji="${em}" class="text-xl p-1.5 rounded-xl hover:bg-white/80">${em}</button>`).join('')}</div>`;
+          if (activeCustomPack) {
+            const items = Array.isArray(activeCustomPack.items) ? activeCustomPack.items : [];
+            if (chatTrayTab === 'emoji') {
+              trayContent = `<div class="grid grid-cols-8 sm:grid-cols-10 gap-1 p-2.5 max-h-40 overflow-y-auto">${items.map(em => `<button type="button" data-action="insert-emoji" data-emoji="${escapeHtml(em)}" class="text-xl p-1.5 rounded-xl active:scale-90">${escapeHtml(em)}</button>`).join('') || '<div class="col-span-full text-center text-xs text-slate-400 py-4">Empty emoji pack</div>'}</div>`;
+            } else {
+              trayContent = `<div class="grid grid-cols-4 sm:grid-cols-6 gap-2 p-2.5 max-h-44 overflow-y-auto">${items.map((item, idx) => `<button type="button" data-action="send-custom-media" data-pack-id="${activeCustomPack.id}" data-item-idx="${idx}" class="rounded-2xl p-1 bg-white/80 border border-white overflow-hidden aspect-square flex items-center justify-center active:scale-95"><img src="${escapeHtml(item.src)}" loading="lazy" alt="pack item" class="w-full h-full object-contain rounded-xl" /></button>`).join('') || '<div class="col-span-full text-center text-xs text-slate-400 py-4">No items in pack yet</div>'}</div>`;
+            }
+          } else if (chatTrayTab === 'emoji') {
+            trayContent = `<div class="grid grid-cols-8 sm:grid-cols-10 gap-1 p-2.5 max-h-40 overflow-y-auto">${EMOJI_LIST.map(em => `<button type="button" data-action="insert-emoji" data-emoji="${em}" class="text-xl p-1.5 rounded-xl active:scale-90">${em}</button>`).join('')}</div>`;
           } else if (chatTrayTab === 'sticker') {
-            trayContent = `<div class="grid grid-cols-3 sm:grid-cols-6 gap-2 p-2.5 max-h-44 overflow-y-auto">${STICKER_PACK.map(s => `<button type="button" data-action="send-sticker" data-sticker-id="${s.id}" class="rounded-2xl p-2 bg-gradient-to-br ${s.bg} border text-center hover:scale-[1.03] transition-transform"><div class="text-2xl">${s.emoji}</div><div class="text-[10px] font-bold mt-1 truncate">${escapeHtml(s.label)}</div></button>`).join('')}</div>`;
+            trayContent = `<div class="grid grid-cols-3 sm:grid-cols-6 gap-2 p-2.5 max-h-44 overflow-y-auto">${STICKER_PACK.map(s => `<button type="button" data-action="send-sticker" data-sticker-id="${s.id}" class="rounded-2xl p-2 bg-gradient-to-br ${s.bg} border text-center active:scale-95"><div class="text-2xl">${s.emoji}</div><div class="text-[10px] font-bold mt-1 truncate">${escapeHtml(s.label)}</div></button>`).join('')}</div>`;
           } else {
-            trayContent = `<div class="grid grid-cols-3 sm:grid-cols-6 gap-2 p-2.5 max-h-44 overflow-y-auto">${GIF_PACK.map(g => `<button type="button" data-action="send-gif" data-gif-id="${g.id}" class="rounded-2xl p-2.5 bg-gradient-to-br ${g.bg} text-center hover:scale-[1.03] transition-transform relative"><span class="absolute top-1 left-1 text-[8px] font-bold bg-black/25 px-1 rounded">GIF</span><div class="text-2xl inline-block ${g.anim}">${g.icon}</div><div class="text-[10px] font-bold mt-1 truncate">${escapeHtml(g.label)}</div></button>`).join('')}</div>`;
+            trayContent = `<div class="grid grid-cols-3 sm:grid-cols-6 gap-2 p-2.5 max-h-44 overflow-y-auto">${GIF_PACK.map(g => `<button type="button" data-action="send-gif" data-gif-id="${g.id}" class="rounded-2xl p-2.5 bg-gradient-to-br ${g.bg} text-center active:scale-95 relative"><span class="absolute top-1 left-1 text-[8px] font-bold bg-black/25 px-1 rounded">GIF</span><div class="text-2xl inline-block ${g.anim}">${g.icon}</div><div class="text-[10px] font-bold mt-1 truncate">${escapeHtml(g.label)}</div></button>`).join('')}</div>`;
           }
         }
         return `
           ${chatTrayOpen ? `
-            <div class="border-t border-white/60 bg-white/70 backdrop-blur-md pop-soft">
-              <div class="flex items-center justify-between px-3 py-1.5 border-b border-white/60">
+            <div class="border-t border-white/60 bg-white/95">
+              <div class="flex items-center justify-between px-3 py-1.5 border-b border-slate-100">
                 <div class="flex items-center gap-1">
                   <button type="button" data-action="set-tray-tab" data-tab="emoji" class="px-3 py-1 rounded-xl text-xs font-bold ${chatTrayTab === 'emoji' ? 'glass-btn-primary' : 'text-slate-600'}">Emojis</button>
                   <button type="button" data-action="set-tray-tab" data-tab="sticker" class="px-3 py-1 rounded-xl text-xs font-bold ${chatTrayTab === 'sticker' ? 'glass-btn-primary' : 'text-slate-600'}">Stickers</button>
                   <button type="button" data-action="set-tray-tab" data-tab="gif" class="px-3 py-1 rounded-xl text-xs font-bold ${chatTrayTab === 'gif' ? 'glass-btn-primary' : 'text-slate-600'}">GIFs</button>
                 </div>
-                <button type="button" data-action="toggle-tray" class="p-1 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="open-add-pack" class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-extrabold active:scale-95">+ Pack</button>
+                  <button type="button" data-action="toggle-tray" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 px-3 py-1.5 border-b border-slate-100 overflow-x-auto no-scrollbar">
+                <button type="button" data-action="set-tray-pack" data-pack-id="prebuilt" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${chatTrayPackId === 'prebuilt' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">Prebuilt</button>
+                ${tabPacks.map(pk => `
+                  <div class="inline-flex items-center rounded-full ${chatTrayPackId === pk.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'} text-[11px] font-bold whitespace-nowrap">
+                    <button type="button" data-action="set-tray-pack" data-pack-id="${pk.id}" class="px-2.5 py-0.5">${escapeHtml(pk.name)} (${(pk.items || []).length})</button>
+                    <button type="button" data-action="delete-custom-pack" data-pack-id="${pk.id}" class="pr-2 pl-0.5 opacity-75 hover:opacity-100" title="Remove Pack">×</button>
+                  </div>
+                `).join('')}
               </div>
               ${trayContent}
             </div>
           ` : ''}
-
           ${chatAttachOpen ? `
             <div class="px-3.5 py-2.5 border-t border-white/60 bg-white/65 backdrop-blur-md grid grid-cols-3 gap-2 pop-soft">
               <button type="button" data-open-modal="cameraModal" data-action="close-attach" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl glass-pill text-xs font-bold text-indigo-700">
@@ -4886,10 +4981,9 @@
         document.documentElement.classList.toggle('chat-lock', currentTab === 'chat');
         document.body.classList.toggle('chat-fullscreen', currentTab === 'chat');
         if (currentTab === 'chat') { window.scrollTo(0, 0); syncChatViewportBox(); }
-        renderChrome();
         const main = document.getElementById('mainContent');
 
-        // WhatsApp-style in-place chat patching: NEVER destroy #chatInput while user is on Chat tab!
+        // WhatsApp-style ultra-fast in-place chat patching: NEVER destroy #chatInput or re-render hidden chrome!
         if (currentTab === 'chat') {
           const existingBox = document.getElementById('chatMessagesBox');
           const existingInput = document.getElementById('chatInput');
@@ -4898,7 +4992,14 @@
             const prevScroll = existingBox.scrollTop;
 
             const hdr = document.getElementById('chatHeaderBar');
-            if (hdr) hdr.innerHTML = renderChatHeaderInnerHtml();
+            if (hdr && !opts.auxOnly) {
+              const newHdrHtml = renderChatHeaderInnerHtml();
+              if (newHdrHtml !== lastRenderedHeaderSig) {
+                lastRenderedHeaderSig = newHdrHtml;
+                hdr.innerHTML = newHdrHtml;
+                if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons({ root: hdr });
+              }
+            }
             const fBar = document.getElementById('chatFilterBar');
             if (fBar) {
               const showF = chatSearchOpen || chatStarredOnly;
@@ -4916,29 +5017,35 @@
               }
             }
 
-            existingBox.innerHTML = renderChatMessagesInnerHtml();
+            if (!opts.auxOnly) {
+              existingBox.innerHTML = renderChatMessagesInnerHtml();
+            }
 
             const aux = document.getElementById('chatAuxPanels');
             if (aux) {
-              aux.innerHTML = renderChatAuxPanelsHtml();
-              const mediaInput = document.getElementById('chatMediaInput');
-              if (mediaInput) mediaInput.addEventListener('change', handleMediaFileSelect);
+              const newAuxHtml = renderChatAuxPanelsHtml();
+              if (newAuxHtml !== lastRenderedAuxSig) {
+                lastRenderedAuxSig = newAuxHtml;
+                aux.innerHTML = newAuxHtml;
+                const mediaInput = document.getElementById('chatMediaInput');
+                if (mediaInput) mediaInput.addEventListener('change', handleMediaFileSelect);
+                if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons({ root: aux });
+              }
             }
 
             // Update composer button highlight & placeholder without touching typed text or focus
             const attachBtn = document.getElementById('chatAttachBtn');
             if (attachBtn) {
-              attachBtn.className = `w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 ${chatAttachOpen || viewOnceMode ? 'glass-btn-mint' : 'glass-pill text-slate-600'}`;
-              attachBtn.innerHTML = `<i data-lucide="${chatAttachOpen ? 'x' : 'plus'}" class="w-4 h-4"></i>`;
+              attachBtn.className = `w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 ${chatAttachOpen || viewOnceMode ? 'glass-btn-mint' : 'glass-pill text-slate-600'}`;
+              attachBtn.innerHTML = chatAttachOpen ? '<span class="text-sm font-black leading-none">✕</span>' : '<span class="text-lg font-bold leading-none">+</span>';
             }
             const trayBtn = document.getElementById('chatTrayBtn');
             if (trayBtn) {
-              trayBtn.className = `w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 ${chatTrayOpen ? 'glass-btn-mint' : 'glass-pill text-slate-600'}`;
+              trayBtn.className = `w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 ${chatTrayOpen ? 'glass-btn-mint' : 'glass-pill text-slate-600'}`;
             }
             const e2eeOn = isE2eeActive();
             existingInput.setAttribute('data-placeholder', pendingMedia ? 'Add caption...' : (e2eeOn ? '🔒 Encrypted message...' : 'Message or GIF...'));
 
-            if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
             updateChatComposerActionBtn();
             if (isUnlocked) updateMyReadReceipt(true);
 
@@ -4962,6 +5069,9 @@
           }
 
           // First mount of Chat tab: build full shell and jump straight to latest message
+          renderChrome();
+          lastRenderedAuxSig = '';
+          lastRenderedHeaderSig = '';
           main.innerHTML = renderChatView();
           if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
           if (isUnlocked) updateMyReadReceipt(true);
@@ -5017,6 +5127,7 @@
           return;
         }
 
+        renderChrome();
         if (currentTab === 'home') main.innerHTML = renderHomeView();
         else if (currentTab === 'timetable') main.innerHTML = renderTimetableView();
         else if (currentTab === 'exams') main.innerHTML = renderExamsView();
@@ -5547,8 +5658,8 @@
           triggerIncomingNotification({ id: 'test_' + Date.now(), sender: getPartnerKey(), type: 'text', text: 'Hey! Just checking in on you ❤️' }, true);
         }
         // Existing Interactive Actions
-        else if (action === 'toggle-tray') { chatTrayOpen = !chatTrayOpen; if (chatTrayOpen) chatAttachOpen = false; renderAll(); }
-        else if (action === 'toggle-attach') { chatAttachOpen = !chatAttachOpen; if (chatAttachOpen) chatTrayOpen = false; renderAll(); }
+        else if (action === 'toggle-tray') { chatTrayOpen = !chatTrayOpen; if (chatTrayOpen) chatAttachOpen = false; renderAll({ auxOnly: true }); }
+        else if (action === 'toggle-attach') { chatAttachOpen = !chatAttachOpen; if (chatAttachOpen) chatTrayOpen = false; renderAll({ auxOnly: true }); }
         else if (action === 'close-attach') { chatAttachOpen = false; }
         else if (action === 'start-voice-rec') { startVoiceRecording(); }
         else if (action === 'cancel-voice-rec') { stopVoiceRecording(true); }
@@ -5651,14 +5762,84 @@
         else if (action === 'toggle-view-once') { viewOnceMode = !viewOnceMode; renderAll(); showToast(viewOnceMode ? 'View Once ON (vanishes after partner views)' : 'View Once OFF'); }
         else if (action === 'clear-pending-media') { pendingMedia = null; renderAll(); }
         else if (action === 'open-media') { openMediaViewer(id); }
-        else if (action === 'set-tray-tab') { chatTrayTab = actionBtn.dataset.tab; chatTrayOpen = true; renderAll(); }
-        else if (action === 'insert-emoji') { const i = document.getElementById('chatInput'); if (i) { i.textContent += actionBtn.dataset.emoji; i.focus(); } }
+        else if (action === 'set-tray-tab') { chatTrayTab = actionBtn.dataset.tab; chatTrayPackId = 'prebuilt'; chatTrayOpen = true; renderAll({ auxOnly: true }); }
+        else if (action === 'set-tray-pack') { chatTrayPackId = actionBtn.dataset.packId || 'prebuilt'; renderAll({ auxOnly: true }); }
+        else if (action === 'open-add-pack') {
+          pendingCustomPackItems = [];
+          const tSel = document.getElementById('customPackType');
+          if (tSel) tSel.value = chatTrayTab;
+          const st = document.getElementById('customPackFilesStatus');
+          if (st) st.textContent = 'No files selected yet.';
+          const eW = document.getElementById('customPackEmojiWrap');
+          const mW = document.getElementById('customPackMediaWrap');
+          if (eW && mW) { eW.classList.toggle('hidden', chatTrayTab !== 'emoji'); mW.classList.toggle('hidden', chatTrayTab === 'emoji'); }
+          openModal('customPackModal');
+        }
+        else if (action === 'delete-custom-pack') {
+          const pkId = actionBtn.dataset.packId;
+          state.customPacks = (state.customPacks || []).filter(pk => pk.id !== pkId);
+          if (chatTrayPackId === pkId) chatTrayPackId = 'prebuilt';
+          saveState(false, 'customPacks');
+          renderAll({ auxOnly: true });
+          showToast('Pack removed', 'default');
+        }
+        else if (action === 'insert-emoji') {
+          const i = document.getElementById('chatInput');
+          if (i) {
+            i.textContent = (i.textContent || '') + actionBtn.dataset.emoji;
+            updateChatComposerActionBtn();
+            notifyMyTyping(true);
+            i.focus();
+            try {
+              const range = document.createRange();
+              const sel = window.getSelection();
+              range.selectNodeContents(i);
+              range.collapse(false);
+              sel.removeAllRanges();
+              sel.addRange(range);
+            } catch (e) {}
+          }
+        }
+        else if (action === 'send-custom-media') {
+          const pk = (state.customPacks || []).find(x => x.id === actionBtn.dataset.packId);
+          const idx = Number(actionBtn.dataset.itemIdx);
+          const item = pk && pk.items && pk.items[idx];
+          if (item && item.src) {
+            const replyObj = replyTarget ? { id: replyTarget.id, sender: replyTarget.sender, preview: replyTarget.preview } : null;
+            const newMsg = {
+              id: uid(),
+              sender: currentUser,
+              type: 'image',
+              mediaMime: item.mime || (pk.type === 'gif' ? 'image/gif' : 'image/webp'),
+              mediaData: item.src,
+              viewOnce: Boolean(viewOnceMode),
+              viewedOnce: false,
+              text: '',
+              replyTo: replyObj,
+              timestamp: Date.now(),
+              starred: false,
+              reactions: {},
+              _sending: !!getRoomBaseUrl()
+            };
+            viewOnceMode = false; replyTarget = null; chatTrayOpen = false;
+            state.messages.push(newMsg);
+            saveState(true, 'messages');
+            renderAll({ forceBottom: true });
+            pushSingleMessage(newMsg);
+          }
+        }
         else if (action === 'send-sticker') {
           const stk = STICKER_PACK.find(s => s.id === actionBtn.dataset.stickerId);
-          if (stk) { state.messages.push({ id: uid(), sender: currentUser, type: 'sticker', stickerId: stk.id, text: stk.caption, timestamp: Date.now(), starred: false, reactions: {} }); chatTrayOpen = false; saveState(false, 'messages'); renderAll(); }
+          if (stk) {
+            const newMsg = { id: uid(), sender: currentUser, type: 'sticker', stickerId: stk.id, text: stk.caption, timestamp: Date.now(), starred: false, reactions: {}, _sending: !!getRoomBaseUrl() };
+            state.messages.push(newMsg); chatTrayOpen = false; saveState(true, 'messages'); renderAll({ forceBottom: true }); pushSingleMessage(newMsg);
+          }
         } else if (action === 'send-gif') {
           const gif = GIF_PACK.find(g => g.id === actionBtn.dataset.gifId);
-          if (gif) { state.messages.push({ id: uid(), sender: currentUser, type: 'gif', gifId: gif.id, text: gif.sub, timestamp: Date.now(), starred: false, reactions: {} }); chatTrayOpen = false; saveState(false, 'messages'); renderAll(); }
+          if (gif) {
+            const newMsg = { id: uid(), sender: currentUser, type: 'gif', gifId: gif.id, text: gif.sub, timestamp: Date.now(), starred: false, reactions: {}, _sending: !!getRoomBaseUrl() };
+            state.messages.push(newMsg); chatTrayOpen = false; saveState(true, 'messages'); renderAll({ forceBottom: true }); pushSingleMessage(newMsg);
+          }
         } else if (action === 'react-msg') {
           const msg = state.messages.find(m => m.id === id);
           if (msg) {
@@ -6417,6 +6598,75 @@
         renderAuthOverlay('login');
         startSyncLoop();
       }
+      // Custom Emoji / Sticker / GIF Pack creator
+      const customPackTypeEl = document.getElementById('customPackType');
+      if (customPackTypeEl) {
+        customPackTypeEl.addEventListener('change', () => {
+          const isEmoji = customPackTypeEl.value === 'emoji';
+          const eW = document.getElementById('customPackEmojiWrap');
+          const mW = document.getElementById('customPackMediaWrap');
+          if (eW && mW) { eW.classList.toggle('hidden', !isEmoji); mW.classList.toggle('hidden', isEmoji); }
+        });
+      }
+      const customPackFilesInput = document.getElementById('customPackFilesInput');
+      if (customPackFilesInput) {
+        customPackFilesInput.addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []).slice(0, 15);
+          const statusEl = document.getElementById('customPackFilesStatus');
+          if (!files.length) return;
+          pendingCustomPackItems = [];
+          let done = 0;
+          if (statusEl) statusEl.textContent = `Processing ${files.length} file(s)...`;
+          files.forEach(file => {
+            compressImageFile(file, (res) => {
+              pendingCustomPackItems.push({ src: res.dataUrl, mime: res.mime || file.type || 'image/webp' });
+              done++;
+              if (statusEl) statusEl.textContent = `Ready: ${pendingCustomPackItems.length} item(s) added`;
+            });
+          });
+          e.target.value = '';
+        });
+      }
+      const customPackForm = document.getElementById('customPackForm');
+      if (customPackForm) {
+        customPackForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const type = document.getElementById('customPackType').value || 'sticker';
+          const name = document.getElementById('customPackName').value.trim();
+          if (!name) return;
+          let items = [];
+          if (type === 'emoji') {
+            const raw = document.getElementById('customPackEmojiInput').value.trim();
+            if (window.Intl && Intl.Segmenter) {
+              const seg = new Intl.Segmenter('en', { granularity: 'grapheme' });
+              items = Array.from(seg.segment(raw), s => s.segment.trim()).filter(Boolean);
+            } else {
+              items = Array.from(raw.replace(/\s+/g, '')).filter(Boolean);
+            }
+          } else {
+            items = pendingCustomPackItems.slice();
+            const rawUrls = (document.getElementById('customPackUrlsInput').value || '').split(/[\n,]+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+            rawUrls.forEach(u => items.push({ src: u, mime: type === 'gif' ? 'image/gif' : 'image/webp' }));
+          }
+          if (!items.length) {
+            showToast(type === 'emoji' ? 'Paste at least one emoji' : 'Pick files or paste at least one image/GIF URL', 'error');
+            return;
+          }
+          if (!Array.isArray(state.customPacks)) state.customPacks = [];
+          const pack = { id: uid(), type, name, items, createdAt: Date.now() };
+          state.customPacks.push(pack);
+          pendingCustomPackItems = [];
+          customPackForm.reset();
+          closeModal('customPackModal');
+          chatTrayTab = type;
+          chatTrayPackId = pack.id;
+          chatTrayOpen = true;
+          saveState(false, 'customPacks');
+          renderAll({ auxOnly: true });
+          showToast(`Added "${name}" pack! ✨`, 'success');
+        });
+      }
+
       // Vision Board photo upload & form submit
       const visionPhotoInput = document.getElementById('visionPhotoInput');
       if (visionPhotoInput) {
@@ -6497,7 +6747,7 @@
             chatSearchQuery = '';
             editingMsgId = null;
             replyTarget = null;
-            renderAll();
+            renderAll({ auxOnly: true });
             return 'handled';
           }
         }
