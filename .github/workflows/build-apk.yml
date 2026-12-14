@@ -24,7 +24,7 @@ jobs:
           node-version: '20'
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -44,19 +44,39 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Enable native Android keyboard GIF & sticker support
+      - name: Enable native Android keyboard GIF, sticker, clipboard & notification support
         run: |
           mkdir -p android/app/src/main/java/com/dm/couplehub android/app/src/main/res/layout
           cat << 'JAVAEOF' > android/app/src/main/java/com/dm/couplehub/RichCapacitorWebView.java
           package com.dm.couplehub;
 
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
           import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
           import android.net.Uri;
           import android.os.Build;
+          import android.provider.Settings;
           import android.util.AttributeSet;
           import android.util.Base64;
+          import android.util.Pair;
+          import android.view.View;
           import android.view.inputmethod.EditorInfo;
           import android.view.inputmethod.InputConnection;
+          import android.webkit.JavascriptInterface;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.app.NotificationManagerCompat;
+          import androidx.core.content.ContextCompat;
+          import androidx.core.view.ContentInfoCompat;
+          import androidx.core.view.OnReceiveContentListener;
+          import androidx.core.view.ViewCompat;
           import androidx.core.view.inputmethod.EditorInfoCompat;
           import androidx.core.view.inputmethod.InputConnectionCompat;
           import com.getcapacitor.CapacitorWebView;
@@ -66,57 +86,219 @@ jobs:
 
           public class RichCapacitorWebView extends CapacitorWebView {
               private static final String[] MIME_TYPES = new String[]{
-                  "image/gif", "image/webp", "image/png", "image/jpeg", "image/*"
+                  "image/*", "image/gif", "image/webp", "image/png", "image/jpeg"
               };
+              private static final int DM_NOTIF_ID = 7001;
 
               public RichCapacitorWebView(Context context, AttributeSet attrs) {
                   super(context, attrs);
+                  addJavascriptInterface(new DMAndroidBridge(context, this), "DMAndroid");
+
+                  // Unified Android 12+ & AndroidX rich-content receiver (Keyboards + Clipboard + Drag/Drop)
+                  ViewCompat.setOnReceiveContentListener(this, MIME_TYPES, new OnReceiveContentListener() {
+                      @Override
+                      public ContentInfoCompat onReceiveContent(View view, ContentInfoCompat payload) {
+                          Pair<ContentInfoCompat, ContentInfoCompat> split =
+                              payload.partition(item -> item.getUri() != null);
+                          ContentInfoCompat uriContent = split.first;
+                          ContentInfoCompat remaining = split.second;
+                          if (uriContent != null) {
+                              ClipData clip = uriContent.getClip();
+                              if (clip != null && clip.getItemCount() > 0) {
+                                  Uri uri = clip.getItemAt(0).getUri();
+                                  String descMime = clip.getDescription() != null && clip.getDescription().getMimeTypeCount() > 0
+                                      ? clip.getDescription().getMimeType(0)
+                                      : "image/gif";
+                                  deliverContentUriToJs(uri, descMime);
+                              }
+                          }
+                          return remaining;
+                      }
+                  });
+              }
+
+              void deliverContentUriToJs(final Uri uri, final String fallbackMime) {
+                  if (uri == null) return;
+                  new Thread(() -> {
+                      try {
+                          String mime = getContext().getContentResolver().getType(uri);
+                          if (mime == null || mime.isEmpty() || "application/octet-stream".equals(mime)) {
+                              mime = (fallbackMime != null && fallbackMime.startsWith("image/")) ? fallbackMime : "image/gif";
+                          }
+                          try (InputStream is = getContext().getContentResolver().openInputStream(uri);
+                               ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                              if (is == null) return;
+                              byte[] buf = new byte[8192];
+                              int n;
+                              while ((n = is.read(buf)) != -1) {
+                                  bos.write(buf, 0, n);
+                                  if (bos.size() > 6 * 1024 * 1024) break;
+                              }
+                              String b64 = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+                              String dataUrl = "data:" + mime + ";base64," + b64;
+                              String js = "window.__dmReceiveKeyboardMedia && window.__dmReceiveKeyboardMedia("
+                                  + JSONObject.quote(dataUrl) + "," + JSONObject.quote(mime) + ");";
+                              post(() -> evaluateJavascript(js, null));
+                          }
+                      } catch (Exception ignored) {}
+                  }).start();
               }
 
               @Override
               public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
                   InputConnection ic = super.onCreateInputConnection(outAttrs);
                   if (ic == null) return null;
-                  EditorInfoCompat.setContentMimeTypes(outAttrs, MIME_TYPES);
-                  return InputConnectionCompat.createWrapper(ic, outAttrs, (inputContentInfo, flags, opts) -> {
+                  String[] mimeTypes = ViewCompat.getOnReceiveContentMimeTypes(this);
+                  if (mimeTypes == null) mimeTypes = MIME_TYPES;
+                  EditorInfoCompat.setContentMimeTypes(outAttrs, mimeTypes);
+                  // Routes commitContent from Gboard, SwiftKey, Samsung Keyboard, Bobble, etc. to OnReceiveContentListener
+                  return InputConnectionCompat.createWrapper(this, ic, outAttrs);
+              }
+
+              private static class DMAndroidBridge {
+                  private final Context ctx;
+                  private final RichCapacitorWebView webView;
+
+                  DMAndroidBridge(Context context, RichCapacitorWebView webView) {
+                      this.ctx = context;
+                      this.webView = webView;
+                      ensureChannels();
+                  }
+
+                  private void ensureChannels() {
+                      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+
+                      NotificationChannel headsup = new NotificationChannel(
+                          "dm_headsup_v1", "DM Chat Pop-ups", NotificationManager.IMPORTANCE_HIGH
+                      );
+                      headsup.setDescription("WhatsApp-style pop-up banners and unread badge");
+                      headsup.setShowBadge(true);
+                      headsup.enableVibration(true);
+                      nm.createNotificationChannel(headsup);
+
+                      NotificationChannel silent = new NotificationChannel(
+                          "dm_silent_v1", "DM Silent Pop-ups", NotificationManager.IMPORTANCE_HIGH
+                      );
+                      silent.setDescription("Silent pop-up banners with unread badge");
+                      silent.setShowBadge(true);
+                      silent.setSound(null, null);
+                      nm.createNotificationChannel(silent);
+
+                      NotificationChannel quiet = new NotificationChannel(
+                          "dm_quiet_v1", "DM Quiet Alerts", NotificationManager.IMPORTANCE_DEFAULT
+                      );
+                      quiet.setDescription("Notification shade alerts with unread badge");
+                      quiet.setShowBadge(true);
+                      nm.createNotificationChannel(quiet);
+                  }
+
+                  @JavascriptInterface
+                  public boolean pasteClipboardImage() {
                       try {
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1
-                              && (flags & InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION) != 0) {
-                              inputContentInfo.requestPermission();
-                          }
-                          final Uri uri = inputContentInfo.getContentUri();
-                          String mime = getContext().getContentResolver().getType(uri);
-                          if (mime == null || mime.isEmpty()) {
-                              mime = inputContentInfo.getDescription().getMimeTypeCount() > 0
-                                  ? inputContentInfo.getDescription().getMimeType(0)
-                                  : "image/gif";
-                          }
-                          final String finalMime = mime;
-                          new Thread(() -> {
-                              try (InputStream is = getContext().getContentResolver().openInputStream(uri);
-                                   ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-                                  if (is == null) return;
-                                  byte[] buf = new byte[8192];
-                                  int n;
-                                  while ((n = is.read(buf)) != -1) {
-                                      bos.write(buf, 0, n);
-                                      if (bos.size() > 6 * 1024 * 1024) break;
-                                  }
-                                  String b64 = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
-                                  String dataUrl = "data:" + finalMime + ";base64," + b64;
-                                  String js = "window.__dmReceiveKeyboardMedia && window.__dmReceiveKeyboardMedia("
-                                      + JSONObject.quote(dataUrl) + "," + JSONObject.quote(finalMime) + ");";
-                                  post(() -> evaluateJavascript(js, null));
-                              } catch (Exception ignored) {
-                              } finally {
-                                  try { inputContentInfo.releasePermission(); } catch (Exception ignored) {}
-                              }
-                          }).start();
+                          ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                          if (cm == null || !cm.hasPrimaryClip()) return false;
+                          ClipData clip = cm.getPrimaryClip();
+                          if (clip == null || clip.getItemCount() == 0) return false;
+                          Uri uri = clip.getItemAt(0).getUri();
+                          if (uri == null) return false;
+                          String descMime = clip.getDescription() != null && clip.getDescription().getMimeTypeCount() > 0
+                              ? clip.getDescription().getMimeType(0)
+                              : "image/gif";
+                          webView.deliverContentUriToJs(uri, descMime);
                           return true;
                       } catch (Exception e) {
                           return false;
                       }
-                  });
+                  }
+
+                  @JavascriptInterface
+                  public boolean hasPermission() {
+                      if (Build.VERSION.SDK_INT < 33) return true;
+                      return ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
+                          == PackageManager.PERMISSION_GRANTED;
+                  }
+
+                  @JavascriptInterface
+                  public void requestPermission() {
+                      if (Build.VERSION.SDK_INT >= 33 && !hasPermission() && ctx instanceof Activity) {
+                          ActivityCompat.requestPermissions(
+                              (Activity) ctx,
+                              new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                              1001
+                          );
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void showNotification(String title, String body, int unreadCount, String style, boolean vibrate, boolean silent) {
+                      try {
+                          ensureChannels();
+                          if (Build.VERSION.SDK_INT >= 33 && !hasPermission()) {
+                              requestPermission();
+                              return;
+                          }
+                          String channelId = "dm_headsup_v1";
+                          int priority = NotificationCompat.PRIORITY_HIGH;
+                          if ("quiet".equals(style)) {
+                              channelId = "dm_quiet_v1";
+                              priority = NotificationCompat.PRIORITY_DEFAULT;
+                          } else if (silent || "silent".equals(style)) {
+                              channelId = "dm_silent_v1";
+                              priority = NotificationCompat.PRIORITY_HIGH;
+                          }
+
+                          Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+                          if (launch == null) launch = new Intent(ctx, MainActivity.class);
+                          launch.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                          int pFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) pFlags |= PendingIntent.FLAG_IMMUTABLE;
+                          PendingIntent pi = PendingIntent.getActivity(ctx, 0, launch, pFlags);
+
+                          NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, channelId)
+                              .setSmallIcon(R.mipmap.ic_launcher)
+                              .setContentTitle(title != null && !title.isEmpty() ? title : "DM")
+                              .setContentText(body != null ? body : "New message")
+                              .setStyle(new NotificationCompat.BigTextStyle().bigText(body != null ? body : "New message"))
+                              .setAutoCancel(true)
+                              .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                              .setPriority(priority)
+                              .setContentIntent(pi);
+
+                          if (unreadCount > 0) {
+                              b.setNumber(unreadCount);
+                              b.setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL);
+                          }
+                          if (vibrate && !silent) {
+                              b.setVibrate(new long[]{0, 120, 60, 120});
+                          }
+                          NotificationManagerCompat.from(ctx).notify(DM_NOTIF_ID, b.build());
+                      } catch (Exception ignored) {}
+                  }
+
+                  @JavascriptInterface
+                  public void clearBadge() {
+                      try {
+                          NotificationManagerCompat.from(ctx).cancel(DM_NOTIF_ID);
+                      } catch (Exception ignored) {}
+                  }
+
+                  @JavascriptInterface
+                  public void openNotificationSettings() {
+                      try {
+                          Intent intent = new Intent();
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                              intent.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                              intent.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
+                          } else {
+                              intent.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                              intent.setData(Uri.parse("package:" + ctx.getPackageName()));
+                          }
+                          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(intent);
+                      } catch (Exception ignored) {}
+                  }
               }
           }
           JAVAEOF
@@ -136,6 +318,7 @@ jobs:
 
           </androidx.coordinatorlayout.widget.CoordinatorLayout>
           XMLEOF
+          cp android/app/src/main/res/layout/bridge_layout_main.xml android/app/src/main/res/layout/capacitor_bridge_layout_main.xml
 
       - name: Add Android permissions (Camera, Mic, Vibrate, Notifications)
         run: |
