@@ -2,6 +2,10 @@
   "appId": "com.dm.couplehub",
   "appName": "DM",
   "webDir": "www",
+  "server": {
+    "url": "https://arjunmanoj8431-png.github.io/DM-APP/",
+    "cleartext": false
+  },
   "android": {
     "allowMixedContent": true,
     "backgroundColor": "#f8fafc"
