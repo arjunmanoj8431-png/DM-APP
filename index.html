@@ -837,7 +837,6 @@
             <select id="ttOwnerInput" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none">
               <option value="A">Partner A</option>
               <option value="B">Partner B</option>
-              <option value="Shared">Shared 💞</option>
             </select>
           </div>
           <div>
@@ -992,15 +991,7 @@
           <label class="block text-xs font-bold text-slate-600 mb-1.5">Icon Emoji</label>
           <input id="dailyEmojiInput" type="text" value="🧘" maxlength="4" class="w-full px-3.5 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none" />
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1.5">Whose Activity?</label>
-          <select id="dailyOwnerInput" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none">
-            <option value="Shared">Shared 💞</option>
-            <option value="A">Partner A</option>
-            <option value="B">Partner B</option>
-          </select>
-        </div>
-                <div class="flex justify-end gap-2 pt-1">
+        <div class="flex justify-end gap-2 pt-1">
           <button type="button" data-close-modal="dailyModal" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-600 glass-pill">Cancel</button>
           <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold glass-btn-primary">Add Activity</button>
         </div>
@@ -4600,19 +4591,17 @@
                 ${DAYS_LIST.map(d => `<button data-tt-day="${d}" class="shrink-0 px-3 py-1.5 rounded-2xl text-xs font-bold transition-all ${ttDayFilter === d ? 'glass-btn-primary' : 'glass-pill text-slate-600'}">${d}${d === getTodayDayShort() ? ' •' : ''}</button>`).join('')}
               </div>
               <div class="flex items-center gap-2">
-                <div class="inline-flex glass-inset p-1 rounded-2xl text-xs font-bold overflow-x-auto no-scrollbar">
-                  <button data-tt-owner="Both" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'Both' ? 'glass-btn-primary' : 'text-slate-600'}">All</button>
+                <div class="inline-flex glass-inset p-1 rounded-2xl text-xs font-bold">
+                  <button data-tt-owner="Both" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'Both' ? 'glass-btn-primary' : 'text-slate-600'}">Both</button>
                   <button data-tt-owner="A" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'A' ? 'glass-btn-mint' : 'text-slate-600'}">${escapeHtml(nameA)}</button>
                   <button data-tt-owner="B" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'B' ? 'glass-btn-rose' : 'text-slate-600'}">${escapeHtml(nameB)}</button>
-                  <button data-tt-owner="Shared" class="px-2.5 py-1 rounded-xl ${ttOwnerFilter === 'Shared' ? 'glass-btn-primary' : 'text-slate-600'}">Shared 💞</button>
                 </div>
                 <button data-open-modal="timetableModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl glass-btn-primary text-xs font-bold shrink-0"><i data-lucide="plus" class="w-4 h-4"></i> Add Slot</button>
               </div>
             </div>
-            <div class="grid grid-cols-1 ${ttOwnerFilter === 'Both' ? 'md:grid-cols-3' : ''} gap-4">
+            <div class="grid grid-cols-1 ${ttOwnerFilter === 'Both' ? 'md:grid-cols-2' : ''} gap-4">
               ${ttOwnerFilter === 'Both' || ttOwnerFilter === 'A' ? renderCol('A', nameA, 'glass-tint-mint') : ''}
               ${ttOwnerFilter === 'Both' || ttOwnerFilter === 'B' ? renderCol('B', nameB, 'glass-tint-blush') : ''}
-              ${ttOwnerFilter === 'Both' || ttOwnerFilter === 'Shared' ? renderCol('Shared', 'Shared 💞', 'glass-tint-violet') : ''}
             </div>
           </div>
         `;
@@ -4712,26 +4701,17 @@
       // VIEW 5: DAILY TRACKER
       function renderDailyView() {
         const nameA = getName('A'), nameB = getName('B'), today = todayISO();
-        const visibleDaily = state.dailyActivities.filter(act => dailyOwnerFilter === 'All' || (act.owner || 'Shared') === dailyOwnerFilter);
         return `
           <div class="space-y-4 animate-in">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center justify-between gap-3">
               <div>
                 <h3 class="font-extrabold text-slate-800 text-sm">Daily Log · ${formatDatePretty(today)}</h3>
                 <p class="text-xs text-slate-500">Logging as <strong class="text-indigo-700">${escapeHtml(getName(currentUser))}</strong></p>
               </div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <div class="inline-flex glass-inset p-1 rounded-2xl text-[11px] font-bold">
-                  <button data-action="set-owner-filter" data-scope="daily" data-owner="All" class="px-2.5 py-1 rounded-xl ${dailyOwnerFilter === 'All' ? 'glass-btn-primary' : 'text-slate-600'}">All</button>
-                  <button data-action="set-owner-filter" data-scope="daily" data-owner="A" class="px-2.5 py-1 rounded-xl ${dailyOwnerFilter === 'A' ? 'glass-btn-mint' : 'text-slate-600'}">${escapeHtml(nameA)}</button>
-                  <button data-action="set-owner-filter" data-scope="daily" data-owner="B" class="px-2.5 py-1 rounded-xl ${dailyOwnerFilter === 'B' ? 'glass-btn-rose' : 'text-slate-600'}">${escapeHtml(nameB)}</button>
-                  <button data-action="set-owner-filter" data-scope="daily" data-owner="Shared" class="px-2.5 py-1 rounded-xl ${dailyOwnerFilter === 'Shared' ? 'glass-btn-primary' : 'text-slate-600'}">Shared 💞</button>
-                </div>
-                <button data-open-modal="dailyModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl glass-btn-primary text-xs font-bold shrink-0"><i data-lucide="plus" class="w-4 h-4"></i> Add Activity</button>
-              </div>
+              <button data-open-modal="dailyModal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl glass-btn-primary text-xs font-bold shrink-0"><i data-lucide="plus" class="w-4 h-4"></i> Add Activity</button>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${visibleDaily.map(act => {
+              ${state.dailyActivities.map(act => {
                 const valA = getDailyLogged(act, 'A'), valB = getDailyLogged(act, 'B'), myVal = getDailyLogged(act, currentUser);
                 return `
                   <div class="glass-card rounded-3xl p-4 space-y-3.5">
@@ -4979,6 +4959,10 @@
         const countA = state.visionBoard.filter(v => v.owner === 'A').length;
         const countB = state.visionBoard.filter(v => v.owner === 'B').length;
         const countShared = state.visionBoard.filter(v => v.owner === 'Shared').length;
+        const totalVisions = state.visionBoard.length;
+        const doneVisions = state.visionBoard.filter(v => v.status === 'achieved').length;
+        const doingVisions = state.visionBoard.filter(v => v.status === 'doing').length;
+        const visionPct = totalVisions ? Math.round((doneVisions / totalVisions) * 100) : 0;
 
         const catIcons = { Travel: '✈️', Home: '🏡', Career: '💼', Health: '💪', Couple: '💖', Dream: '✨' };
         const statusMeta = {
@@ -4989,19 +4973,30 @@
 
         return `
           <div class="space-y-4 animate-in">
-            <div class="glass-card rounded-3xl p-4 grid grid-cols-3 gap-2.5 text-center">
-              <button data-action="set-vision-filter" data-filter="A" class="p-2.5 rounded-2xl glass-tint-mint text-center active:scale-95">
-                <div class="text-[11px] font-bold text-teal-800 truncate">${escapeHtml(nameA)}</div>
-                <div class="text-lg font-extrabold text-slate-800">${countA}</div>
-              </button>
-              <button data-action="set-vision-filter" data-filter="B" class="p-2.5 rounded-2xl glass-tint-blush text-center active:scale-95">
-                <div class="text-[11px] font-bold text-rose-800 truncate">${escapeHtml(nameB)}</div>
-                <div class="text-lg font-extrabold text-slate-800">${countB}</div>
-              </button>
-              <button data-action="set-vision-filter" data-filter="Shared" class="p-2.5 rounded-2xl glass-tint-violet text-center active:scale-95">
-                <div class="text-[11px] font-bold text-indigo-800">Shared 💞</div>
-                <div class="text-lg font-extrabold text-slate-800">${countShared}</div>
-              </button>
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+              <div class="grid grid-cols-3 gap-2.5 text-center">
+                <button data-action="set-vision-filter" data-filter="A" class="p-2.5 rounded-2xl glass-tint-mint text-center active:scale-95">
+                  <div class="text-[11px] font-bold text-teal-800 truncate">${escapeHtml(nameA)}</div>
+                  <div class="text-lg font-extrabold text-slate-800">${countA}</div>
+                </button>
+                <button data-action="set-vision-filter" data-filter="B" class="p-2.5 rounded-2xl glass-tint-blush text-center active:scale-95">
+                  <div class="text-[11px] font-bold text-rose-800 truncate">${escapeHtml(nameB)}</div>
+                  <div class="text-lg font-extrabold text-slate-800">${countB}</div>
+                </button>
+                <button data-action="set-vision-filter" data-filter="Shared" class="p-2.5 rounded-2xl glass-tint-violet text-center active:scale-95">
+                  <div class="text-[11px] font-bold text-indigo-800">Shared 💞</div>
+                  <div class="text-lg font-extrabold text-slate-800">${countShared}</div>
+                </button>
+              </div>
+              <div class="space-y-1.5 pt-1 border-t border-white/70">
+                <div class="flex items-center justify-between text-[11px] font-bold">
+                  <span class="text-slate-600">Vision Tracker · ${doneVisions}/${totalVisions} Achieved${doingVisions ? ` · ${doingVisions} In Progress` : ''}</span>
+                  <span class="text-indigo-700 font-extrabold">${visionPct}%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-200/80 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-pink-500" style="width:${visionPct}%"></div>
+                </div>
+              </div>
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -6166,7 +6161,7 @@
         e.preventDefault();
         const name = document.getElementById('dailyNameInput').value.trim(), target = Number(document.getElementById('dailyTargetInput').value);
         if (!name || !target) return;
-        state.dailyActivities.push({ id: uid(), name, owner: document.getElementById('dailyOwnerInput').value || 'Shared', emoji: document.getElementById('dailyEmojiInput').value.trim() || '✨', target, step: Number(document.getElementById('dailyStepInput').value) || 1, unit: document.getElementById('dailyUnitInput').value.trim() || 'mins', logs: {} });
+        state.dailyActivities.push({ id: uid(), name, emoji: document.getElementById('dailyEmojiInput').value.trim() || '✨', target, step: Number(document.getElementById('dailyStepInput').value) || 1, unit: document.getElementById('dailyUnitInput').value.trim() || 'mins', logs: {} });
         saveState(false, 'dailyActivities'); e.target.reset(); closeModal('dailyModal'); renderAll(); showToast('Activity added!', 'success');
       });
 
