@@ -1327,11 +1327,30 @@
             </label>
             <div class="flex items-center justify-between gap-2">
               <div>
-                <div class="font-bold text-slate-700">System / Browser Alerts</div>
+                <div class="font-bold text-slate-700">Device Pop-up Notifications</div>
                 <div id="notifPermStatus" class="text-[11px] text-slate-500">Status: Off</div>
               </div>
               <input id="settingNotifBrowser" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
             </div>
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <span class="font-bold text-slate-700">Unread Badge on App Logo</span>
+              <input id="settingNotifBadge" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-white/60">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Device Alert Style</label>
+                <select id="settingNotifDeviceStyle" class="w-full px-2 py-1.5 rounded-xl glass-pill text-xs font-bold text-slate-700 focus:outline-none">
+                  <option value="headsup">WhatsApp Heads-Up Pop-up</option>
+                  <option value="quiet">Quiet (Shade + Badge)</option>
+                  <option value="silent">Silent Pop-up + Badge</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Custom Alert Title (optional)</label>
+                <input id="settingNotifCustomTitle" type="text" placeholder="Default: Partner Name" class="w-full px-2.5 py-1.5 rounded-xl glass-pill text-xs font-semibold text-slate-700 focus:outline-none" />
+              </div>
+            </div>
+            <button id="openAndroidNotifSettingsBtn" type="button" class="hidden w-full py-1.5 px-3 rounded-xl glass-pill text-[11px] font-bold text-indigo-700">🔔 Open Android Ringtone &amp; Pop-up Settings</button>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 border-t border-white/60">
               <div>
                 <label class="block text-[11px] font-bold text-slate-500 mb-1">Sound</label>
@@ -1832,7 +1851,10 @@
       function loadNotifConfig() {
         const defaults = {
           popupEnabled: true,
-          browserEnabled: false,
+          browserEnabled: true,
+          badgeEnabled: true,
+          deviceStyle: 'headsup',
+          customTitle: '',
           sound: 'chime',
           vibrate: true,
           showPreview: true,
@@ -1860,17 +1882,28 @@
         const sEl = document.getElementById('settingNotifSound');
         const posEl = document.getElementById('settingNotifPosition');
         const durEl = document.getElementById('settingNotifDuration');
+        const badgeEl = document.getElementById('settingNotifBadge');
+        const styleEl = document.getElementById('settingNotifDeviceStyle');
+        const titleEl = document.getElementById('settingNotifCustomTitle');
+        const sysBtn = document.getElementById('openAndroidNotifSettingsBtn');
         const permEl = document.getElementById('notifPermStatus');
         if (pEl) pEl.checked = !!notifConfig.popupEnabled;
         if (prEl) prEl.checked = !!notifConfig.showPreview;
         if (vEl) vEl.checked = !!notifConfig.vibrate;
         if (bEl) bEl.checked = !!notifConfig.browserEnabled;
+        if (badgeEl) badgeEl.checked = notifConfig.badgeEnabled !== false;
+        if (styleEl) styleEl.value = notifConfig.deviceStyle || 'headsup';
+        if (titleEl) titleEl.value = notifConfig.customTitle || '';
         if (sEl) sEl.value = notifConfig.sound || 'chime';
         if (posEl) posEl.value = notifConfig.position || 'top';
         if (durEl) durEl.value = String(notifConfig.duration ?? 5000);
+        if (sysBtn) sysBtn.classList.toggle('hidden', !(window.DMAndroid && typeof window.DMAndroid.openNotificationSettings === 'function'));
         if (permEl) {
-          if (!('Notification' in window)) {
-            permEl.textContent = 'Not supported in this browser';
+          if (window.DMAndroid && typeof window.DMAndroid.hasPermission === 'function') {
+            const ok = !!window.DMAndroid.hasPermission();
+            permEl.textContent = `Android App: ${ok ? 'Allowed' : 'Tap to allow'} • ${notifConfig.browserEnabled ? 'On' : 'Off'}`;
+          } else if (!('Notification' in window)) {
+            permEl.textContent = 'Install DM Android APK for device pop-ups';
           } else {
             const p = Notification.permission;
             permEl.textContent = notifConfig.browserEnabled && p === 'granted'
@@ -1972,6 +2005,31 @@
         if (dur > 0) setTimeout(dismiss, dur);
       }
 
+      function getUnreadMessageCount() {
+        if (!currentUser) return 0;
+        const receipts = ensureReadReceipts();
+        const myReadTs = Number(receipts[currentUser]?.readTs) || 0;
+        const partnerKey = getPartnerKey();
+        return (state.messages || []).filter(m => m.sender === partnerKey && (Number(m.timestamp) || 0) > myReadTs).length;
+      }
+
+      function syncAppBadge(forceCount = null) {
+        const count = forceCount !== null ? Math.max(0, Number(forceCount) || 0) : getUnreadMessageCount();
+        const badgeOn = notifConfig.badgeEnabled !== false;
+        try {
+          if (badgeOn && count > 0) {
+            if (navigator.setAppBadge) navigator.setAppBadge(count).catch(() => {});
+            document.title = `(${count}) DM — Liquid Glass Couple's Hub`;
+          } else {
+            if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+            document.title = "DM — Liquid Glass Couple's Hub";
+            if (window.DMAndroid && typeof window.DMAndroid.clearBadge === 'function') {
+              window.DMAndroid.clearBadge();
+            }
+          }
+        } catch (e) {}
+      }
+
       function triggerIncomingNotification(msg, isTest = false) {
         if (!msg) return;
         playNotifSound(notifConfig.sound);
@@ -1981,11 +2039,28 @@
         if (notifConfig.popupEnabled) {
           showMsgPopup(msg, isTest);
         }
+        const unread = Math.max(1, getUnreadMessageCount());
+        syncAppBadge(unread);
+
+        const customT = (notifConfig.customTitle || '').trim();
+        const senderName = customT || (isTest ? `${getName(getPartnerKey())} (Test)` : getName(msg.sender));
+        const bodyText = getNotifPreviewText(msg);
+
+        // Native Android APK device heads-up pop-up + app logo unread badge
+        if (notifConfig.browserEnabled && window.DMAndroid && typeof window.DMAndroid.showNotification === 'function') {
+          try {
+            const style = notifConfig.deviceStyle || 'headsup';
+            const silent = style === 'silent' || notifConfig.sound === 'none';
+            const badgeCount = notifConfig.badgeEnabled !== false ? unread : 0;
+            window.DMAndroid.showNotification(senderName, bodyText, badgeCount, style, !!notifConfig.vibrate, !!silent);
+            return;
+          } catch (e) {}
+        }
+
         if (notifConfig.browserEnabled && 'Notification' in window && Notification.permission === 'granted') {
           try {
-            const senderName = isTest ? `${getName(getPartnerKey())} (Test)` : getName(msg.sender);
             const n = new Notification(senderName, {
-              body: getNotifPreviewText(msg),
+              body: bodyText,
               tag: 'dm-msg-' + (msg.id || 'test')
             });
             n.onclick = () => {
@@ -2313,6 +2388,7 @@
         if (!changed && !forcePush) return;
 
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (markRead) syncAppBadge(0);
 
         const base = getRoomBaseUrl();
         if (!base) return;
@@ -4942,6 +5018,15 @@
           processSelectedMediaFile(file);
           return;
         }
+        // Native Android APK clipboard GIF/sticker/image paste fallback
+        if (window.DMAndroid && typeof window.DMAndroid.pasteClipboardImage === 'function') {
+          try {
+            if (window.DMAndroid.pasteClipboardImage()) {
+              e.preventDefault();
+              return;
+            }
+          } catch (err) {}
+        }
         // Strip rich HTML formatting on plain text paste
         const plain = e.clipboardData && e.clipboardData.getData('text/plain');
         if (plain && !extractMediaFromDataTransfer(e.clipboardData)) {
@@ -5834,20 +5919,33 @@
         if (el) el.addEventListener('input', (e) => applyGlassOpacity(e.target.value));
       });
 
-      ['settingNotifPopup', 'settingNotifPreview', 'settingNotifVibrate', 'settingNotifSound', 'settingNotifPosition', 'settingNotifDuration'].forEach(id => {
+      ['settingNotifPopup', 'settingNotifPreview', 'settingNotifVibrate', 'settingNotifBadge', 'settingNotifDeviceStyle', 'settingNotifCustomTitle', 'settingNotifSound', 'settingNotifPosition', 'settingNotifDuration'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener('change', () => {
           notifConfig.popupEnabled = document.getElementById('settingNotifPopup').checked;
           notifConfig.showPreview = document.getElementById('settingNotifPreview').checked;
           notifConfig.vibrate = document.getElementById('settingNotifVibrate').checked;
+          notifConfig.badgeEnabled = document.getElementById('settingNotifBadge').checked;
+          notifConfig.deviceStyle = document.getElementById('settingNotifDeviceStyle').value;
+          notifConfig.customTitle = document.getElementById('settingNotifCustomTitle').value.trim();
           notifConfig.sound = document.getElementById('settingNotifSound').value;
           notifConfig.position = document.getElementById('settingNotifPosition').value;
           notifConfig.duration = Number(document.getElementById('settingNotifDuration').value);
           saveNotifConfig();
+          syncAppBadge();
           showToast('Notification settings saved', 'success');
         });
       });
+
+      const androidNotifBtn = document.getElementById('openAndroidNotifSettingsBtn');
+      if (androidNotifBtn) {
+        androidNotifBtn.addEventListener('click', () => {
+          if (window.DMAndroid && typeof window.DMAndroid.openNotificationSettings === 'function') {
+            window.DMAndroid.openNotificationSettings();
+          }
+        });
+      }
 
       const browserNotifEl = document.getElementById('settingNotifBrowser');
       if (browserNotifEl) {
@@ -5855,12 +5953,21 @@
           if (!e.target.checked) {
             notifConfig.browserEnabled = false;
             saveNotifConfig();
+            if (window.DMAndroid && typeof window.DMAndroid.clearBadge === 'function') window.DMAndroid.clearBadge();
             updateNotifSettingsUI();
+            return;
+          }
+          if (window.DMAndroid && typeof window.DMAndroid.requestPermission === 'function') {
+            window.DMAndroid.requestPermission();
+            notifConfig.browserEnabled = true;
+            saveNotifConfig();
+            setTimeout(updateNotifSettingsUI, 600);
+            showToast('Android device pop-up alerts enabled', 'success');
             return;
           }
           if (!('Notification' in window)) {
             e.target.checked = false;
-            showToast('Browser notifications are not supported here', 'error');
+            showToast('Install DM Android APK for native device pop-ups', 'error');
             updateNotifSettingsUI();
             return;
           }
