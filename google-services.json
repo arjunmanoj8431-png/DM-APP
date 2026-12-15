@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "446921340948",
+    "firebase_url": "https://dm-app-2e2cd-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "dm-app-2e2cd",
+    "storage_bucket": "dm-app-2e2cd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:446921340948:android:cb76009be0d2a87c870f01",
+        "android_client_info": {
+          "package_name": "com.dm.couplehub"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_VCKJuFfWU0Cy9CISHqbkCVD9Ps83R7w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
