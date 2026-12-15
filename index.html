@@ -515,10 +515,24 @@
       -webkit-backdrop-filter: blur(26px) saturate(120%);
     }
 
-    .bubble-theme-violet { background: linear-gradient(135deg, #6366f1, #7c3aed, #9333ea); color: #fff; box-shadow: 0 6px 18px rgba(99,102,241,0.28); }
-    .bubble-theme-rose { background: linear-gradient(135deg, #f43f5e, #ec4899, #d946ef); color: #fff; box-shadow: 0 6px 18px rgba(244,63,94,0.28); }
-    .bubble-theme-teal { background: linear-gradient(135deg, #14b8a6, #10b981, #06b6d4); color: #fff; box-shadow: 0 6px 18px rgba(20,184,166,0.28); }
-    .bubble-theme-ocean { background: linear-gradient(135deg, #0ea5e9, #3b82f6, #4f46e5); color: #fff; box-shadow: 0 6px 18px rgba(14,165,233,0.28); }
+    /* Sent + Received Two-Sided Bubble Combos (Light Mode) */
+    .bubble-theme-violet { background: linear-gradient(135deg, #6366f1, #7c3aed, #9333ea); color: #fff; box-shadow: 0 6px 18px rgba(99,102,241,0.26); }
+    .bubble-recv-violet { background: linear-gradient(145deg, rgba(245,243,255,0.94), rgba(237,233,254,0.92)); border: 1px solid rgba(196,181,253,0.65); color: #1E1B4B; box-shadow: 0 5px 16px -6px rgba(99,102,241,0.16); }
+
+    .bubble-theme-rose { background: linear-gradient(135deg, #f43f5e, #ec4899, #d946ef); color: #fff; box-shadow: 0 6px 18px rgba(244,63,94,0.26); }
+    .bubble-recv-rose { background: linear-gradient(145deg, rgba(255,241,242,0.95), rgba(252,231,243,0.92)); border: 1px solid rgba(253,164,175,0.62); color: #4C0519; box-shadow: 0 5px 16px -6px rgba(244,63,94,0.16); }
+
+    .bubble-theme-teal { background: linear-gradient(135deg, #0d9488, #10b981, #06b6d4); color: #fff; box-shadow: 0 6px 18px rgba(20,184,166,0.26); }
+    .bubble-recv-teal { background: linear-gradient(145deg, rgba(236,253,245,0.95), rgba(204,251,241,0.90)); border: 1px solid rgba(94,234,212,0.65); color: #064E3B; box-shadow: 0 5px 16px -6px rgba(20,184,166,0.16); }
+
+    .bubble-theme-ocean { background: linear-gradient(135deg, #0ea5e9, #3b82f6, #4f46e5); color: #fff; box-shadow: 0 6px 18px rgba(14,165,233,0.26); }
+    .bubble-recv-ocean { background: linear-gradient(145deg, rgba(240,249,255,0.95), rgba(224,242,254,0.92)); border: 1px solid rgba(125,211,252,0.65); color: #0C4A6E; box-shadow: 0 5px 16px -6px rgba(14,165,233,0.16); }
+
+    .bubble-theme-sunset { background: linear-gradient(135deg, #f97316, #ea580c, #e11d48); color: #fff; box-shadow: 0 6px 18px rgba(249,115,22,0.26); }
+    .bubble-recv-sunset { background: linear-gradient(145deg, rgba(255,247,237,0.95), rgba(255,237,213,0.92)); border: 1px solid rgba(253,186,116,0.68); color: #7C2D12; box-shadow: 0 5px 16px -6px rgba(249,115,22,0.16); }
+
+    .bubble-theme-classic { background: linear-gradient(135deg, #059669, #10b981); color: #fff; box-shadow: 0 6px 16px rgba(16,185,129,0.24); }
+    .bubble-recv-classic { background: rgba(255,255,255,0.94); border: 1px solid rgba(203,213,225,0.75); color: #0F172A; box-shadow: 0 5px 14px -6px rgba(15,23,42,0.12); }
     @keyframes rtcFloatUp {
       0% { transform: translateY(0) scale(0.7) rotate(-8deg); opacity: 0; }
       15% { opacity: 1; transform: translateY(-40px) scale(1.15) rotate(6deg); }
@@ -538,62 +552,72 @@
     .rtc-fx-dreamy { filter: brightness(1.1) saturate(1.2) contrast(0.95) drop-shadow(0 0 8px rgba(244,114,182,0.45)); }
     .rtc-fx-rose { filter: hue-rotate(-14deg) saturate(1.35) brightness(1.05); }
 
-    /* === Handcrafted High-Contrast Dark Mode (body.dm-dark) === */
+    /* === Handcrafted OLED Dark Mode (body.dm-dark) === */
     html.dm-dark, body.dm-dark {
       color-scheme: dark only !important;
-      background: linear-gradient(145deg, #090E1A 0%, #0F172A 50%, #17153B 100%) !important;
+      background: linear-gradient(160deg, #090D16 0%, #0F172A 55%, #111827 100%) !important;
       color: #F8FAFC !important;
     }
     body.dm-dark .bg-orb-1, body.dm-dark .bg-orb-2, body.dm-dark .bg-orb-3 {
-      opacity: 0.16 !important;
+      opacity: 0.12 !important;
     }
-    body.dm-dark .glass-card {
-      background: rgba(15, 23, 42, 0.86) !important;
-      border-color: rgba(148, 163, 184, 0.22) !important;
+    body.dm-dark .glass-card, body.dm-dark .glass-bar {
+      background: rgba(15, 23, 42, 0.90) !important;
+      border-color: rgba(148, 163, 184, 0.16) !important;
       box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65) !important;
     }
     body.dm-dark .glass-strong {
-      background: rgba(15, 23, 42, 0.94) !important;
-      border-color: rgba(148, 163, 184, 0.26) !important;
-      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.75) !important;
+      background: rgba(15, 23, 42, 0.96) !important;
+      border-color: rgba(148, 163, 184, 0.20) !important;
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.78) !important;
     }
     body.dm-dark .glass-inset {
-      background: rgba(30, 41, 59, 0.78) !important;
-      border-color: rgba(148, 163, 184, 0.22) !important;
+      background: rgba(30, 41, 59, 0.86) !important;
+      border-color: rgba(148, 163, 184, 0.18) !important;
       color: #F8FAFC !important;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35) !important;
     }
     body.dm-dark .glass-pill {
-      background: rgba(30, 41, 59, 0.90) !important;
-      border-color: rgba(148, 163, 184, 0.28) !important;
+      background: rgba(30, 41, 59, 0.92) !important;
+      border-color: rgba(148, 163, 184, 0.20) !important;
       color: #E2E8F0 !important;
+      box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.45) !important;
     }
-    body.dm-dark .glass-tint-blue {
-      background: linear-gradient(145deg, rgba(30, 58, 138, 0.42), rgba(15, 23, 42, 0.88)) !important;
-      border-color: rgba(96, 165, 250, 0.28) !important;
+    body.dm-dark .glass-tint-blue, body.dm-dark .glass-tint-indigo {
+      background: linear-gradient(145deg, rgba(30, 58, 138, 0.42), rgba(15, 23, 42, 0.92)) !important;
+      border-color: rgba(96, 165, 250, 0.24) !important;
     }
-    body.dm-dark .glass-tint-rose {
-      background: linear-gradient(145deg, rgba(136, 19, 55, 0.38), rgba(15, 23, 42, 0.88)) !important;
-      border-color: rgba(251, 113, 133, 0.28) !important;
+    body.dm-dark .glass-tint-rose, body.dm-dark .glass-tint-blush {
+      background: linear-gradient(145deg, rgba(136, 19, 55, 0.38), rgba(15, 23, 42, 0.92)) !important;
+      border-color: rgba(251, 113, 133, 0.24) !important;
     }
     body.dm-dark .glass-tint-violet {
-      background: linear-gradient(145deg, rgba(76, 29, 149, 0.42), rgba(15, 23, 42, 0.88)) !important;
-      border-color: rgba(167, 139, 250, 0.30) !important;
+      background: linear-gradient(145deg, rgba(76, 29, 149, 0.42), rgba(15, 23, 42, 0.92)) !important;
+      border-color: rgba(167, 139, 250, 0.26) !important;
     }
     body.dm-dark .glass-tint-mint {
-      background: linear-gradient(145deg, rgba(17, 94, 89, 0.40), rgba(15, 23, 42, 0.88)) !important;
-      border-color: rgba(45, 212, 191, 0.28) !important;
+      background: linear-gradient(145deg, rgba(17, 94, 89, 0.40), rgba(15, 23, 42, 0.92)) !important;
+      border-color: rgba(45, 212, 191, 0.24) !important;
     }
-    body.dm-dark .bg-white, body.dm-dark .bg-white\/95, body.dm-dark .bg-white\/90, body.dm-dark .bg-white\/85, body.dm-dark .bg-white\/80, body.dm-dark .bg-white\/75, body.dm-dark .bg-white\/70, body.dm-dark .bg-white\/65 {
-      background-color: rgba(30, 41, 59, 0.92) !important;
+    body.dm-dark .glass-tint-amber {
+      background: linear-gradient(145deg, rgba(120, 53, 15, 0.40), rgba(15, 23, 42, 0.92)) !important;
+      border-color: rgba(251, 191, 36, 0.24) !important;
+    }
+    body.dm-dark .bg-white,
+    body.dm-dark .bg-white\/95, body.dm-dark .bg-white\/90, body.dm-dark .bg-white\/85,
+    body.dm-dark .bg-white\/80, body.dm-dark .bg-white\/75, body.dm-dark .bg-white\/70,
+    body.dm-dark .bg-white\/65, body.dm-dark .bg-white\/60, body.dm-dark .bg-white\/55,
+    body.dm-dark .bg-white\/50, body.dm-dark .bg-white\/45, body.dm-dark .bg-white\/40 {
+      background-color: rgba(15, 23, 42, 0.94) !important;
       color: #F8FAFC !important;
     }
-    body.dm-dark .bg-slate-50, body.dm-dark .bg-slate-100, body.dm-dark .bg-slate-100\/90, body.dm-dark .bg-slate-200\/75, body.dm-dark .bg-slate-200\/80 {
-      background-color: rgba(30, 41, 59, 0.88) !important;
+    body.dm-dark .bg-slate-50, body.dm-dark .bg-slate-100, body.dm-dark .bg-slate-100\/90, body.dm-dark .bg-slate-200\/75, body.dm-dark .bg-slate-200\/80, body.dm-dark .bg-slate-200\/70 {
+      background-color: rgba(30, 41, 59, 0.92) !important;
     }
     body.dm-dark .bg-indigo-50, body.dm-dark .bg-indigo-50\/90, body.dm-dark .bg-indigo-100\/95, body.dm-dark .bg-indigo-100 {
       background-color: rgba(49, 46, 129, 0.65) !important;
     }
-    body.dm-dark .bg-rose-50, body.dm-dark .bg-rose-50\/90, body.dm-dark .bg-rose-100\/95, body.dm-dark .bg-rose-100 {
+    body.dm-dark .bg-rose-50, body.dm-dark .bg-rose-50\/90, body.dm-dark .bg-rose-50\/85, body.dm-dark .bg-rose-100\/95, body.dm-dark .bg-rose-100 {
       background-color: rgba(136, 19, 55, 0.55) !important;
     }
     body.dm-dark .bg-emerald-50, body.dm-dark .bg-emerald-100, body.dm-dark .bg-teal-50, body.dm-dark .bg-teal-100, body.dm-dark .bg-teal-100\/90 {
@@ -611,10 +635,10 @@
     body.dm-dark .text-slate-500, body.dm-dark .text-slate-400 {
       color: #94A3B8 !important;
     }
-    body.dm-dark .text-indigo-900, body.dm-dark .text-indigo-800, body.dm-dark .text-indigo-700, body.dm-dark .text-indigo-600 {
+    body.dm-dark .text-indigo-900, body.dm-dark .text-indigo-800, body.dm-dark .text-indigo-700, body.dm-dark .text-indigo-600, body.dm-dark .text-indigo-500 {
       color: #A5B4FC !important;
     }
-    body.dm-dark .text-rose-800, body.dm-dark .text-rose-700, body.dm-dark .text-rose-600 {
+    body.dm-dark .text-rose-800, body.dm-dark .text-rose-700, body.dm-dark .text-rose-600, body.dm-dark .text-rose-500 {
       color: #FDA4AF !important;
     }
     body.dm-dark .text-emerald-800, body.dm-dark .text-emerald-700, body.dm-dark .text-emerald-600, body.dm-dark .text-teal-800, body.dm-dark .text-teal-700 {
@@ -623,22 +647,112 @@
     body.dm-dark .text-amber-800, body.dm-dark .text-amber-700, body.dm-dark .text-amber-600 {
       color: #FCD34D !important;
     }
-    body.dm-dark .border-white, body.dm-dark .border-white\/90, body.dm-dark .border-white\/80, body.dm-dark .border-white\/70, body.dm-dark .border-white\/60, body.dm-dark .border-slate-200, body.dm-dark .border-slate-200\/90 {
+    body.dm-dark .border-white, body.dm-dark .border-white\/90, body.dm-dark .border-white\/85, body.dm-dark .border-white\/80, body.dm-dark .border-white\/70, body.dm-dark .border-white\/60, body.dm-dark .border-white\/50, body.dm-dark .border-slate-200, body.dm-dark .border-slate-200\/90 {
+      border-color: rgba(148, 163, 184, 0.18) !important;
+    }
+    body.dm-dark input, body.dm-dark textarea, body.dm-dark select {
+      background-color: #1E293B !important;
+      color: #F8FAFC !important;
       border-color: rgba(148, 163, 184, 0.24) !important;
     }
-    body.dm-dark input, body.dm-dark textarea, body.dm-dark select, body.dm-dark #chatInput {
-      background-color: rgba(15, 23, 42, 0.92) !important;
-      color: #F8FAFC !important;
-      border-color: rgba(148, 163, 184, 0.30) !important;
-    }
     body.dm-dark input::placeholder, body.dm-dark textarea::placeholder {
-      color: #64748B !important;
+      color: #94A3B8 !important;
     }
-    body.dm-dark .chat-rich-input:empty::before {
-      color: #64748B !important;
+    /* === Sleek WhatsApp / Telegram OLED Dark Chat === */
+    body.dm-dark .chat-shell-box {
+      background: #0B1120 !important;
+      border-color: rgba(148, 163, 184, 0.14) !important;
+    }
+    body.dm-dark #chatHeaderBar {
+      background: #111827 !important;
+      border-bottom-color: rgba(148, 163, 184, 0.14) !important;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35) !important;
+    }
+    body.dm-dark #chatFilterBar {
+      background: #0F172A !important;
+      border-bottom-color: rgba(148, 163, 184, 0.14) !important;
     }
     body.dm-dark #chatMessagesBox {
-      background: linear-gradient(180deg, #0B1120 0%, #111827 100%) !important;
+      background: #0B1120;
+    }
+    body.dm-dark #chatForm {
+      background: #111827 !important;
+      border-top-color: rgba(148, 163, 184, 0.14) !important;
+    }
+    body.dm-dark #chatInput {
+      background-color: #1E293B !important;
+      color: #F8FAFC !important;
+      border-color: rgba(148, 163, 184, 0.20) !important;
+    }
+    body.dm-dark .chat-rich-input:empty::before {
+      color: #94A3B8 !important;
+    }
+    /* Sent + Received Two-Sided Bubble Combos (Dark Mode) */
+    body.dm-dark .chat-bubble-recv {
+      background: linear-gradient(160deg, #1E293B 0%, #172033 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      color: #F1F5F9 !important;
+    }
+    body.dm-dark .bubble-theme-violet {
+      background: linear-gradient(135deg, #4F46E5, #6D28D9) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.45) !important;
+    }
+    body.dm-dark .bubble-recv-violet {
+      background: linear-gradient(155deg, #242044 0%, #1B1834 100%) !important;
+      border: 1px solid rgba(165, 180, 252, 0.22) !important;
+      color: #F1F5F9 !important;
+    }
+    body.dm-dark .bubble-theme-rose {
+      background: linear-gradient(135deg, #E11D48, #BE185D) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 4px 14px -4px rgba(225, 29, 72, 0.42) !important;
+    }
+    body.dm-dark .bubble-recv-rose {
+      background: linear-gradient(155deg, #381A2C 0%, #271320 100%) !important;
+      border: 1px solid rgba(251, 113, 133, 0.24) !important;
+      color: #FFF1F2 !important;
+    }
+    body.dm-dark .bubble-theme-teal {
+      background: linear-gradient(135deg, #0D9488, #059669) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 4px 14px -4px rgba(13, 148, 136, 0.42) !important;
+    }
+    body.dm-dark .bubble-recv-teal {
+      background: linear-gradient(155deg, #13312F 0%, #0E2423 100%) !important;
+      border: 1px solid rgba(45, 212, 191, 0.22) !important;
+      color: #ECFDF5 !important;
+    }
+    body.dm-dark .bubble-theme-ocean {
+      background: linear-gradient(135deg, #0284C7, #2563EB) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 4px 14px -4px rgba(2, 132, 199, 0.42) !important;
+    }
+    body.dm-dark .bubble-recv-ocean {
+      background: linear-gradient(155deg, #132842 0%, #0E1E33 100%) !important;
+      border: 1px solid rgba(56, 189, 248, 0.22) !important;
+      color: #F0F9FF !important;
+    }
+    body.dm-dark .bubble-theme-sunset {
+      background: linear-gradient(135deg, #EA580C, #BE123C) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 4px 14px -4px rgba(234, 88, 12, 0.42) !important;
+    }
+    body.dm-dark .bubble-recv-sunset {
+      background: linear-gradient(155deg, #362218 0%, #261710 100%) !important;
+      border: 1px solid rgba(251, 146, 60, 0.24) !important;
+      color: #FFF7ED !important;
+    }
+    body.dm-dark .bubble-theme-classic {
+      background: linear-gradient(135deg, #005C4B, #046A56) !important;
+      color: #E9EDEF !important;
+      box-shadow: 0 4px 14px -4px rgba(0, 92, 75, 0.45) !important;
+    }
+    body.dm-dark .bubble-recv-classic {
+      background: #1F2C34 !important;
+      border: 1px solid rgba(148, 163, 184, 0.14) !important;
+      color: #E9EDEF !important;
     }
     body.dm-dark .bg-amber-400 {
       background-color: #FACC15 !important;
@@ -650,8 +764,8 @@
       box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45) !important;
     }
     body.dm-dark #mobNavSlider {
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(45, 212, 191, 0.28)) !important;
-      border-color: rgba(165, 180, 252, 0.45) !important;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.32), rgba(45, 212, 191, 0.24)) !important;
+      border-color: rgba(165, 180, 252, 0.38) !important;
     }
     body.dm-dark #drawGuessCanvas {
       background-color: #FFFFFF !important;
@@ -4731,7 +4845,7 @@
           } else if (m.type === 'audio') {
             const durText = formatAudioDur(m.durationSec || 0);
             bodyHtml = `
-              <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer min-w-[215px] max-w-[270px] ${radiusClass} px-3 py-2.5 ${isMe ? getBubbleThemeClass() : 'chat-bubble-recv text-slate-800'} space-y-1.5">
+              <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer min-w-[215px] max-w-[270px] ${radiusClass} px-3 py-2.5 ${isMe ? getBubbleThemeClass() : getBubbleRecvThemeClass()} space-y-1.5">
                 ${!groupedWithPrev && !isMe ? `<div class="text-[10px] font-bold text-indigo-500">${escapeHtml(getName(m.sender))}</div>` : ''}
                 ${replyQuoteHtml}
                 <div class="flex items-center gap-2.5">
@@ -4774,7 +4888,7 @@
                 ? `<video src="${m.mediaData}" controls playsinline class="w-full max-h-60 rounded-2xl bg-black/80"></video>`
                 : `<img src="${m.mediaData}" alt="Photo" data-action="open-media" data-id="${m.id}" class="chat-media-img w-full max-h-64 object-cover rounded-2xl cursor-pointer" />`;
               bodyHtml = `
-                <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer max-w-[260px] sm:max-w-[300px] ${radiusClass} p-2 ${isMe ? getBubbleThemeClass() : 'chat-bubble-recv text-slate-800'} space-y-1.5">
+                <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer max-w-[260px] sm:max-w-[300px] ${radiusClass} p-2 ${isMe ? getBubbleThemeClass() : getBubbleRecvThemeClass()} space-y-1.5">
                   ${replyQuoteHtml}
                   ${mediaEl}
                   ${m.text ? `<p class="px-2 text-xs whitespace-pre-wrap break-words">${linkifyMessageText(m.text, isMe)}</p>` : ''}
@@ -4784,7 +4898,7 @@
             }
           } else {
             bodyHtml = `
-              <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer max-w-[84%] sm:max-w-[72%] ${radiusClass} px-3.5 py-2.5 text-[14.5px] leading-relaxed ${isMe ? getBubbleThemeClass() : 'chat-bubble-recv text-slate-800'}">
+              <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer max-w-[84%] sm:max-w-[72%] ${radiusClass} px-3.5 py-2.5 text-[14.5px] leading-relaxed ${isMe ? getBubbleThemeClass() : getBubbleRecvThemeClass()}">
                 ${!groupedWithPrev && !isMe ? `<div class="text-[10px] font-bold mb-0.5 text-indigo-500">${escapeHtml(getName(m.sender))}</div>` : ''}
                 ${replyQuoteHtml}
                 ${renderLinkPreviewCardHtml(m.text, isMe)}
@@ -6433,21 +6547,50 @@
       let sharedMediaTab = 'photos'; // 'photos' | 'voice' | 'starred'
 
       const WALLPAPER_PRESETS = [
-        { id: 'clear', label: 'Clear Glass', style: '' },
-        { id: 'mint', label: 'Mint Aurora', style: 'background: linear-gradient(160deg, rgba(204,251,241,0.52), rgba(224,242,254,0.45));' },
-        { id: 'blush', label: 'Sunset Blush', style: 'background: linear-gradient(160deg, rgba(252,231,243,0.56), rgba(254,243,199,0.45));' },
-        { id: 'lavender', label: 'Lavender Mist', style: 'background: linear-gradient(160deg, rgba(237,233,254,0.56), rgba(224,231,255,0.48));' },
-        { id: 'sand', label: 'Warm Sand', style: 'background: linear-gradient(160deg, rgba(254,243,199,0.48), rgba(245,245,244,0.55));' },
-        { id: 'night', label: 'Midnight Silk', style: 'background: linear-gradient(160deg, rgba(15,23,42,0.82), rgba(49,46,129,0.78));' }
+        {
+          id: 'clear', label: 'Clear Glass', bubble: 'classic',
+          style: '',
+          darkStyle: 'background: linear-gradient(180deg, #0B1120 0%, #0F172A 100%);'
+        },
+        {
+          id: 'mint', label: 'Mint Aurora', bubble: 'teal',
+          style: 'background: linear-gradient(160deg, rgba(204,251,241,0.62), rgba(224,242,254,0.54));',
+          darkStyle: 'background: radial-gradient(circle at 20% 20%, rgba(20,184,166,0.22), transparent 55%), linear-gradient(165deg, #071A1C 0%, #0B1F26 55%, #09131C 100%);'
+        },
+        {
+          id: 'blush', label: 'Sunset Blush', bubble: 'rose',
+          style: 'background: linear-gradient(160deg, rgba(252,231,243,0.64), rgba(254,243,199,0.50));',
+          darkStyle: 'background: radial-gradient(circle at 80% 18%, rgba(244,63,94,0.22), transparent 52%), linear-gradient(165deg, #1E0D19 0%, #241122 55%, #110C18 100%);'
+        },
+        {
+          id: 'lavender', label: 'Lavender Mist', bubble: 'violet',
+          style: 'background: linear-gradient(160deg, rgba(237,233,254,0.64), rgba(224,231,255,0.56));',
+          darkStyle: 'background: radial-gradient(circle at 25% 18%, rgba(124,58,237,0.26), transparent 55%), linear-gradient(165deg, #120F29 0%, #191538 55%, #0D0F22 100%);'
+        },
+        {
+          id: 'sand', label: 'Warm Sunset', bubble: 'sunset',
+          style: 'background: linear-gradient(160deg, rgba(254,243,199,0.58), rgba(255,237,213,0.58));',
+          darkStyle: 'background: radial-gradient(circle at 75% 22%, rgba(249,115,22,0.20), transparent 52%), linear-gradient(165deg, #1E140E 0%, #231712 55%, #140E0C 100%);'
+        },
+        {
+          id: 'night', label: 'Midnight Ocean', bubble: 'ocean',
+          style: 'background: linear-gradient(160deg, rgba(224,242,254,0.68), rgba(199,210,254,0.58));',
+          darkStyle: 'background: radial-gradient(circle at 20% 20%, rgba(14,165,233,0.24), transparent 52%), linear-gradient(165deg, #09152B 0%, #0D1D3B 55%, #071021 100%);'
+        }
       ];
 
       const BUBBLE_THEMES = [
-        { id: 'violet', label: 'Indigo Violet', cls: 'bubble-theme-violet' },
-        { id: 'rose', label: 'Blush Rose', cls: 'bubble-theme-rose' },
-        { id: 'teal', label: 'Emerald Mint', cls: 'bubble-theme-teal' },
-        { id: 'ocean', label: 'Ocean Blue', cls: 'bubble-theme-ocean' }
+        { id: 'violet', label: 'Indigo Violet', cls: 'bubble-theme-violet', recvCls: 'chat-bubble-recv bubble-recv-violet' },
+        { id: 'rose', label: 'Blush Rose', cls: 'bubble-theme-rose', recvCls: 'chat-bubble-recv bubble-recv-rose' },
+        { id: 'teal', label: 'Emerald Mint', cls: 'bubble-theme-teal', recvCls: 'chat-bubble-recv bubble-recv-teal' },
+        { id: 'ocean', label: 'Ocean Blue', cls: 'bubble-theme-ocean', recvCls: 'chat-bubble-recv bubble-recv-ocean' },
+        { id: 'sunset', label: 'Warm Sunset', cls: 'bubble-theme-sunset', recvCls: 'chat-bubble-recv bubble-recv-sunset' },
+        { id: 'classic', label: 'WhatsApp Classic', cls: 'bubble-theme-classic', recvCls: 'chat-bubble-recv bubble-recv-classic' }
       ];
 
+      function isDarkModeActive() {
+        return !!(document.body && document.body.classList.contains('dm-dark'));
+      }
       function loadChatTheme() {
         try { return JSON.parse(localStorage.getItem(CHAT_THEME_KEY) || '{}') || {}; } catch (e) { return {}; }
       }
@@ -6456,16 +6599,23 @@
       }
       function getChatWallpaperStyle() {
         const cfg = loadChatTheme();
+        const dark = isDarkModeActive();
         if (cfg.customImg) {
-          return `background-image: linear-gradient(rgba(255,255,255,0.22), rgba(255,255,255,0.22)), url('${cfg.customImg}'); background-size: cover; background-position: center;`;
+          const scrim = dark ? 'rgba(9,13,22,0.52), rgba(9,13,22,0.58)' : 'rgba(255,255,255,0.22), rgba(255,255,255,0.22)';
+          return `background-image: linear-gradient(${scrim}), url("${cfg.customImg}"); background-size: cover; background-position: center; background-repeat: no-repeat;`;
         }
         const preset = WALLPAPER_PRESETS.find(w => w.id === cfg.wallpaper) || WALLPAPER_PRESETS[0];
-        return preset.style || '';
+        return dark ? (preset.darkStyle || 'background: #0B1120;') : (preset.style || '');
       }
       function getBubbleThemeClass() {
         const cfg = loadChatTheme();
         const b = BUBBLE_THEMES.find(x => x.id === cfg.bubble) || BUBBLE_THEMES[0];
         return b.cls;
+      }
+      function getBubbleRecvThemeClass() {
+        const cfg = loadChatTheme();
+        const b = BUBBLE_THEMES.find(x => x.id === cfg.bubble) || BUBBLE_THEMES[0];
+        return b.recvCls;
       }
 
       function getOfflineQueueBannerHtml() {
@@ -6502,14 +6652,18 @@
         const cfg = loadChatTheme();
         body.innerHTML = `
           <div class="space-y-2">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Wallpaper Presets</div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Wallpaper & Theme Presets</div>
             <div class="grid grid-cols-3 gap-2">
-              ${WALLPAPER_PRESETS.map(w => `
+              ${WALLPAPER_PRESETS.map(w => {
+                const dark = isDarkModeActive();
+                const previewStyle = dark ? (w.darkStyle || 'background: #0B1120;') : (w.style || 'background: rgba(255,255,255,0.65);');
+                return `
                 <button type="button" data-action="set-chat-wallpaper" data-wid="${w.id}" class="p-2.5 rounded-2xl border text-center text-[11px] font-bold ${(!cfg.customImg && (cfg.wallpaper || 'clear') === w.id) ? 'ring-2 ring-indigo-500 border-indigo-400' : 'border-white/80'} glass-inset">
-                  <div class="h-10 rounded-xl mb-1.5 border border-white/80" style="${w.style || 'background: rgba(255,255,255,0.5);'}"></div>
+                  <div class="h-10 rounded-xl mb-1.5 border border-white/50" style="${previewStyle}"></div>
                   <span class="text-slate-700">${w.label}</span>
                 </button>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           </div>
           <div class="space-y-2">
@@ -6519,16 +6673,19 @@
                 📷 Upload Photo
                 <input id="chatWallpaperFileInput" type="file" accept="image/*" class="hidden" />
               </label>
-              ${cfg.customImg ? `<button type="button" data-action="clear-chat-wallpaper" class="py-2.5 px-3 rounded-2xl glass-pill text-xs font-extrabold text-rose-600">Remove</button>` : ''}
+              ${cfg.customImg ? `<img src="${cfg.customImg}" alt="Active wallpaper" class="w-10 h-10 rounded-xl object-cover border border-white/60 shrink-0" /><button type="button" data-action="clear-chat-wallpaper" class="py-2.5 px-3 rounded-2xl glass-pill text-xs font-extrabold text-rose-600">Remove</button>` : ''}
             </div>
           </div>
           <div class="space-y-2">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Message Bubble Color</div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Both-Side Bubble Color Combo</div>
             <div class="grid grid-cols-2 gap-2">
               ${BUBBLE_THEMES.map(b => `
                 <button type="button" data-action="set-bubble-theme" data-bid="${b.id}" class="p-2.5 rounded-2xl glass-inset flex items-center gap-2 text-xs font-bold ${(cfg.bubble || 'violet') === b.id ? 'ring-2 ring-indigo-500' : ''}">
-                  <span class="w-5 h-5 rounded-full ${b.cls} shrink-0"></span>
-                  <span class="text-slate-800">${b.label}</span>
+                  <span class="flex items-center -space-x-1.5 shrink-0">
+                    <span class="w-4 h-4 rounded-full ${b.recvCls}"></span>
+                    <span class="w-4 h-4 rounded-full ${b.cls}"></span>
+                  </span>
+                  <span class="text-slate-800 truncate">${b.label}</span>
                 </button>
               `).join('')}
             </div>
@@ -6540,14 +6697,48 @@
             const f = ev.target.files && ev.target.files[0];
             if (!f) return;
             try {
-              const dataUrl = await compressImageFile(f, 960, 0.72);
+              const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('read_failed'));
+                reader.onload = () => {
+                  const img = new Image();
+                  img.onerror = () => reject(new Error('decode_failed'));
+                  img.onload = () => {
+                    const maxDim = 1080;
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                      if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                      else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    let out = canvas.toDataURL('image/jpeg', 0.74);
+                    if (out.length > 420000) out = canvas.toDataURL('image/jpeg', 0.56);
+                    resolve(out);
+                  };
+                  img.src = reader.result;
+                };
+                reader.readAsDataURL(f);
+              });
               const next = loadChatTheme();
               next.customImg = dataUrl;
               saveChatTheme(next);
+              const chatBox = document.getElementById('chatMessagesBox');
+              if (chatBox) {
+                const ws = getChatWallpaperStyle();
+                window._lastChatWallSig = ws;
+                chatBox.setAttribute('style', ws);
+              }
               renderChatThemeModalBody();
               renderAll();
-              showToast('Chat wallpaper updated! 🎨', 'success');
-            } catch (e) { showToast('Could not load photo', 'error'); }
+              showToast('Custom wallpaper applied! 🎨', 'success');
+            } catch (e) {
+              showToast('Could not load photo — try another image', 'error');
+            } finally {
+              try { fileInp.value = ''; } catch (e) {}
+            }
           });
         }
       }
@@ -8834,8 +9025,11 @@
           chatMoreMenuOpen = false; openModal('sharedMediaModal');
         } else if (action === 'set-chat-wallpaper') {
           const cfg = loadChatTheme();
-          cfg.wallpaper = actionBtn.dataset.wid || 'clear';
+          const wid = actionBtn.dataset.wid || 'clear';
+          cfg.wallpaper = wid;
           delete cfg.customImg;
+          const preset = WALLPAPER_PRESETS.find(w => w.id === wid);
+          if (preset && preset.bubble) cfg.bubble = preset.bubble;
           saveChatTheme(cfg); renderChatThemeModalBody(); renderAll();
         } else if (action === 'clear-chat-wallpaper') {
           const cfg = loadChatTheme(); delete cfg.customImg;
@@ -10763,6 +10957,18 @@
           if (save) {
             try { localStorage.setItem(THEME_MODE_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
           }
+          try {
+            const chatBox = document.getElementById('chatMessagesBox');
+            if (chatBox && typeof getChatWallpaperStyle === 'function') {
+              const ws = getChatWallpaperStyle();
+              window._lastChatWallSig = ws;
+              chatBox.setAttribute('style', ws);
+            }
+            const themeModal = document.getElementById('chatThemeModal');
+            if (themeModal && !themeModal.classList.contains('hidden') && typeof renderChatThemeModalBody === 'function') {
+              renderChatThemeModalBody();
+            }
+          } catch (e) {}
         }
         try {
           applyThemeMode(localStorage.getItem(THEME_MODE_KEY) || 'light', false);
