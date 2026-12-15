@@ -1840,6 +1840,27 @@
   </div>
 
   <!-- MODAL: Chat Wallpaper & Bubble Theme -->
+  <!-- WhatsApp-style Delete Message Modal (Delete for Me / Delete for Both) -->
+  <div id="deleteMsgModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div class="glass-strong rounded-3xl w-full max-w-xs p-5 space-y-3 shadow-2xl border border-white/80">
+      <div class="space-y-1">
+        <h3 class="text-sm font-extrabold text-slate-900">Delete message?</h3>
+        <p id="deleteMsgPreview" class="text-xs text-slate-500 truncate"></p>
+      </div>
+      <div class="flex flex-col gap-2 pt-1">
+        <button id="deleteForEveryoneBtn" type="button" data-action="confirm-delete-everyone" class="w-full py-2.5 px-4 rounded-2xl bg-rose-500 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-transform">
+          🗑️ Delete for Both
+        </button>
+        <button id="deleteForMeBtn" type="button" data-action="confirm-delete-me" class="w-full py-2.5 px-4 rounded-2xl glass-inset text-rose-600 text-xs font-extrabold active:scale-95 transition-transform">
+          👁️‍🗨️ Delete for Me
+        </button>
+        <button type="button" data-close-modal="deleteMsgModal" class="w-full py-2.5 px-4 rounded-2xl glass-pill text-slate-600 text-xs font-bold active:scale-95 transition-transform">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="chatThemeModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden animate-in max-h-[88dvh] flex flex-col">
       <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between shrink-0">
@@ -2474,11 +2495,43 @@
       let chatSearchOpen = false;
       let chatSearchQuery = '';
       let chatStarredOnly = false;
+      let pendingDeleteMsgId = null;
       function isMsgStarredByMe(m) {
         return !!(m && m.starredBy && typeof m.starredBy === 'object' && m.starredBy[currentUser]);
       }
+      function isMsgStarredByOther(m) {
+        const other = currentUser === 'A' ? 'B' : 'A';
+        return !!(m && m.starredBy && typeof m.starredBy === 'object' && m.starredBy[other]);
+      }
       function isMsgStarredByAnyone(m) {
         return !!(m && m.starredBy && typeof m.starredBy === 'object' && (m.starredBy.A || m.starredBy.B));
+      }
+      function isMsgHiddenForMe(m) {
+        return !!(m && m.hiddenFor && typeof m.hiddenFor === 'object' && m.hiddenFor[currentUser]);
+      }
+      function clearChatPreservingOtherStars(keepPredicate) {
+        const other = currentUser === 'A' ? 'B' : 'A';
+        let clearedCount = 0;
+        const next = [];
+        for (const m of (state.messages || [])) {
+          if (!m) continue;
+          if (keepPredicate && keepPredicate(m)) {
+            next.push(m);
+            continue;
+          }
+          if (!isMsgHiddenForMe(m)) clearedCount++;
+          // If the other person privately starred this message (and hasn't hidden it), keep it for them but hide it for currentUser
+          const otherStarred = !!(m.starredBy && typeof m.starredBy === 'object' && m.starredBy[other]);
+          const otherHidden = !!(m.hiddenFor && typeof m.hiddenFor === 'object' && m.hiddenFor[other]);
+          if (otherStarred && !otherHidden) {
+            if (!m.hiddenFor || typeof m.hiddenFor !== 'object') m.hiddenFor = {};
+            m.hiddenFor[currentUser] = true;
+            if (m.starredBy && typeof m.starredBy === 'object') delete m.starredBy[currentUser];
+            next.push(m);
+          }
+        }
+        state.messages = next;
+        return clearedCount;
       }
       let preserveChatScrollTop = null;
       let voiceRecording = false;
@@ -3046,7 +3099,7 @@
 
       async function encryptSingleMessage(msg) {
         if (!isE2eeActive() || !msg) return msg;
-        if (msg.enc && msg._locked) return { id: msg.id, sender: msg.sender, timestamp: msg.timestamp, type: 'e2ee', starredBy: (msg.starredBy && typeof msg.starredBy === 'object') ? msg.starredBy : {}, reactions: msg.reactions || {}, viewOnce: !!msg.viewOnce, viewedOnce: !!msg.viewedOnce, enc: msg.enc };
+        if (msg.enc && msg._locked) return { id: msg.id, sender: msg.sender, timestamp: msg.timestamp, type: 'e2ee', starredBy: (msg.starredBy && typeof msg.starredBy === 'object') ? msg.starredBy : {}, hiddenFor: (msg.hiddenFor && typeof msg.hiddenFor === 'object') ? msg.hiddenFor : {}, reactions: msg.reactions || {}, viewOnce: !!msg.viewOnce, viewedOnce: !!msg.viewedOnce, enc: msg.enc };
         try {
           const key = await getE2eeCryptoKey(e2eeConfig.passphrase);
           if (!key) return msg;
@@ -3074,6 +3127,7 @@
             timestamp: msg.timestamp,
             type: 'e2ee',
             starredBy: (msg.starredBy && typeof msg.starredBy === 'object') ? msg.starredBy : {},
+            hiddenFor: (msg.hiddenFor && typeof msg.hiddenFor === 'object') ? msg.hiddenFor : {},
             reactions: msg.reactions || {},
             viewOnce: !!msg.viewOnce,
             viewedOnce: !!msg.viewedOnce,
@@ -4172,9 +4226,10 @@
 
       // Render Storage & Cleanup Modal
       function renderStorageModalBody() {
-        const chatTotal = state.messages.length;
-        const chatNonStarred = state.messages.filter(m => !isMsgStarredByMe(m)).length;
-        const chatTextOnlyNonStarred = state.messages.filter(m => !isMsgStarredByMe(m) && (m.type === 'text' || !m.type)).length;
+        const visibleMsgs = (state.messages || []).filter(m => !isMsgHiddenForMe(m));
+        const chatTotal = visibleMsgs.length;
+        const chatNonStarred = visibleMsgs.filter(m => !isMsgStarredByMe(m)).length;
+        const chatTextOnlyNonStarred = visibleMsgs.filter(m => !isMsgStarredByMe(m) && (m.type === 'text' || !m.type)).length;
         const plansNonImp = state.plans.filter(p => !p.important).length;
         const eventsNonImp = state.events.filter(e => !e.important).length;
         const goalsNonImp = state.goals.filter(g => !g.important).length;
@@ -4777,6 +4832,7 @@
         let lastDateKey = '';
         const q = (chatSearchQuery || '').trim().toLowerCase();
         const allFiltered = state.messages.filter(m => {
+          if (isMsgHiddenForMe(m)) return false;
           if (chatStarredOnly && !isMsgStarredByMe(m)) return false;
           if (q && !(String(m.text || '').toLowerCase().includes(q) || getName(m.sender).toLowerCase().includes(q))) return false;
           return true;
@@ -6638,7 +6694,7 @@
 
       function getPinnedMsgBannerHtml() {
         if (!state.pinnedMsgId) return '';
-        const pm = (state.messages || []).find(m => m.id === state.pinnedMsgId);
+        const pm = (state.messages || []).find(m => m.id === state.pinnedMsgId && !isMsgHiddenForMe(m));
         if (!pm) return '';
         const preview = pm.type === 'image' ? '📷 Photo' : pm.type === 'voice' ? '🎤 Voice message' : (pm.text || 'Pinned message');
         return `
@@ -6752,7 +6808,7 @@
       function renderSharedMediaModalBody() {
         const body = document.getElementById('sharedMediaModalBody');
         if (!body) return;
-        const msgs = state.messages || [];
+        const msgs = (state.messages || []).filter(m => !isMsgHiddenForMe(m));
         const photos = msgs.filter(m => m.type === 'image' && m.media && !m.viewOnce).reverse();
         const voices = msgs.filter(m => m.type === 'voice' && m.media).reverse();
         const starred = msgs.filter(m => isMsgStarredByMe(m) || m.id === state.pinnedMsgId).reverse();
@@ -8548,8 +8604,61 @@
           const m = state.messages.find(x => x.id === id);
           if (m) { const box = document.getElementById('chatMessagesBox'); if (box) preserveChatScrollTop = box.scrollTop; if (!m.starredBy || typeof m.starredBy !== 'object') m.starredBy = {}; const nowStarred = !m.starredBy[currentUser]; if (nowStarred) m.starredBy[currentUser] = true; else delete m.starredBy[currentUser]; m.starred = false; activeMsgMenuId = null; saveState(false, 'messages'); renderAll(); showToast(nowStarred ? 'Starred (private to you) ⭐' : 'Unstarred'); }
         } else if (action === 'delete-msg') {
-          state.messages = state.messages.filter(x => x.id !== id);
-          saveState(false, 'messages'); renderAll();
+          const m = (state.messages || []).find(x => x.id === id);
+          if (m) {
+            pendingDeleteMsgId = id;
+            activeMsgMenuId = null;
+            const prevEl = document.getElementById('deleteMsgPreview');
+            if (prevEl) {
+              const label = m.type === 'image' ? '📷 Photo' : m.type === 'video' ? '🎬 Video' : m.type === 'audio' ? '🎤 Voice message' : (m.text || 'Message');
+              prevEl.textContent = label.slice(0, 70);
+            }
+            const evBtn = document.getElementById('deleteForEveryoneBtn');
+            if (evBtn) evBtn.classList.toggle('hidden', m.sender !== currentUser);
+            openModal('deleteMsgModal');
+          }
+        } else if (action === 'confirm-delete-me') {
+          const delId = pendingDeleteMsgId;
+          pendingDeleteMsgId = null;
+          closeModal('deleteMsgModal');
+          if (delId) {
+            const box = document.getElementById('chatMessagesBox');
+            if (box) preserveChatScrollTop = box.scrollTop;
+            const other = currentUser === 'A' ? 'B' : 'A';
+            const next = [];
+            for (const m of (state.messages || [])) {
+              if (!m) continue;
+              if (m.id === delId) {
+                if (!m.hiddenFor || typeof m.hiddenFor !== 'object') m.hiddenFor = {};
+                m.hiddenFor[currentUser] = true;
+                if (m.starredBy && typeof m.starredBy === 'object') delete m.starredBy[currentUser];
+                // Only drop from Firebase if the other user has also hidden it
+                if (!m.hiddenFor[other]) next.push(m);
+              } else {
+                next.push(m);
+              }
+            }
+            state.messages = next;
+            saveState(false, 'messages');
+            renderAll();
+            showToast('Deleted for you', 'success');
+          }
+        } else if (action === 'confirm-delete-everyone') {
+          const delId = pendingDeleteMsgId;
+          pendingDeleteMsgId = null;
+          closeModal('deleteMsgModal');
+          if (delId) {
+            const box = document.getElementById('chatMessagesBox');
+            if (box) preserveChatScrollTop = box.scrollTop;
+            state.messages = (state.messages || []).filter(x => x.id !== delId);
+            if (state.pinnedMsgId === delId) {
+              state.pinnedMsgId = '';
+              saveState(false, 'pinnedMsgId');
+            }
+            saveState(false, 'messages');
+            renderAll();
+            showToast('Deleted for both 🗑️', 'success');
+          }
         } else if (action === 'star-plan') {
           const p = state.plans.find(x => x.id === id);
           if (p) { p.important = !p.important; saveState(false, 'plans'); renderAll(); showToast(p.important ? 'Saved as Important ⭐' : 'Removed Important'); }
@@ -8565,23 +8674,20 @@
         }
         // Granular Storage Cleanup Actions
         else if (action === 'clean-chat-nonstarred') {
-          const before = state.messages.length;
-          state.messages = state.messages.filter(m => isMsgStarredByAnyone(m) || m.id === state.pinnedMsgId);
+          const removed = clearChatPreservingOtherStars(m => isMsgStarredByMe(m) || m.id === state.pinnedMsgId);
           saveState(false, 'messages'); renderStorageModalBody(); renderAll();
-          showToast(`Deleted ${before - state.messages.length} non-starred messages`, 'success');
+          showToast(`Deleted ${removed} non-starred messages`, 'success');
         } else if (action === 'clean-chat-textonly') {
-          const before = state.messages.length;
-          state.messages = state.messages.filter(m => isMsgStarredByAnyone(m) || m.id === state.pinnedMsgId || (m.type && m.type !== 'text'));
+          const removed = clearChatPreservingOtherStars(m => isMsgStarredByMe(m) || m.id === state.pinnedMsgId || (m.type && m.type !== 'text'));
           saveState(false, 'messages'); renderStorageModalBody(); renderAll();
-          showToast(`Deleted ${before - state.messages.length} text messages`, 'success');
+          showToast(`Deleted ${removed} text messages`, 'success');
         } else if (action === 'clean-chat-older7') {
           const cutoff = Date.now() - 7 * 86400000;
-          const before = state.messages.length;
-          state.messages = state.messages.filter(m => isMsgStarredByAnyone(m) || m.id === state.pinnedMsgId || (m.timestamp || 0) >= cutoff);
+          const removed = clearChatPreservingOtherStars(m => isMsgStarredByMe(m) || m.id === state.pinnedMsgId || (m.timestamp || 0) >= cutoff);
           saveState(false, 'messages'); renderStorageModalBody(); renderAll();
-          showToast(`Pruned ${before - state.messages.length} older messages`, 'success');
+          showToast(`Pruned ${removed} older messages`, 'success');
         } else if (action === 'clean-chat-all') {
-          state.messages = [];
+          clearChatPreservingOtherStars(null);
           saveState(false, 'messages'); renderStorageModalBody(); renderAll();
           showToast('All chat messages cleared', 'success');
         } else if (action === 'clean-plans-nonimp') {
@@ -8708,14 +8814,13 @@
           renderAll();
         } else if (action === 'chat-clear-nonstarred') {
           chatMoreMenuOpen = false;
-          const before = state.messages.length;
-          state.messages = state.messages.filter(m => isMsgStarredByAnyone(m) || m.id === state.pinnedMsgId);
+          const removed = clearChatPreservingOtherStars(m => isMsgStarredByMe(m) || m.id === state.pinnedMsgId);
           saveState(false, 'messages');
           renderAll({ forceBottom: true });
-          showToast(`Cleared ${before - state.messages.length} messages (kept ⭐)`, 'success');
+          showToast(`Cleared ${removed} messages (kept ⭐)`, 'success');
         } else if (action === 'chat-clear-all') {
           chatMoreMenuOpen = false;
-          state.messages = [];
+          clearChatPreservingOtherStars(null);
           saveState(false, 'messages');
           renderAll({ forceBottom: true });
           showToast('All chat messages cleared', 'success');
