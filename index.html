@@ -2368,7 +2368,7 @@
           activeCall: null,
           readReceipts: { A: { deliveredTs: 0, readTs: 0 }, B: { deliveredTs: 0, readTs: 0 } },
           messages: [
-            { id: 'm1', sender: 'B', type: 'text', text: 'Hey! Done with 20 mins of wall yoga already 🧘', timestamp: now - 3600 * 1000 * 3, starred: true, reactions: { '❤️': ['A'] } },
+            { id: 'm1', sender: 'B', type: 'text', text: 'Hey! Done with 20 mins of wall yoga already 🧘', timestamp: now - 3600 * 1000 * 3, starred: false, starredBy: {}, reactions: { '❤️': ['A'] } },
             { id: 'm2', sender: 'A', type: 'text', text: 'Awesome! Just finished 1 full Quant set. Ping me once your mock ends!', timestamp: now - 3600 * 1000 * 2.2, starred: false, reactions: { '🔥': ['B'] } },
             { id: 'm3', sender: 'B', type: 'sticker', stickerId: 'stk_study', text: 'CRUSH THAT MOCK!', timestamp: now - 3600 * 1000 * 1.1, starred: false, reactions: { '👏': ['A'] } }
           ],
@@ -2474,6 +2474,12 @@
       let chatSearchOpen = false;
       let chatSearchQuery = '';
       let chatStarredOnly = false;
+      function isMsgStarredByMe(m) {
+        return !!(m && m.starredBy && typeof m.starredBy === 'object' && m.starredBy[currentUser]);
+      }
+      function isMsgStarredByAnyone(m) {
+        return !!(m && m.starredBy && typeof m.starredBy === 'object' && (m.starredBy.A || m.starredBy.B));
+      }
       let preserveChatScrollTop = null;
       let voiceRecording = false;
       let voiceRecorder = null;
@@ -3040,7 +3046,7 @@
 
       async function encryptSingleMessage(msg) {
         if (!isE2eeActive() || !msg) return msg;
-        if (msg.enc && msg._locked) return { id: msg.id, sender: msg.sender, timestamp: msg.timestamp, type: 'e2ee', starred: !!msg.starred, reactions: msg.reactions || {}, viewOnce: !!msg.viewOnce, viewedOnce: !!msg.viewedOnce, enc: msg.enc };
+        if (msg.enc && msg._locked) return { id: msg.id, sender: msg.sender, timestamp: msg.timestamp, type: 'e2ee', starredBy: (msg.starredBy && typeof msg.starredBy === 'object') ? msg.starredBy : {}, reactions: msg.reactions || {}, viewOnce: !!msg.viewOnce, viewedOnce: !!msg.viewedOnce, enc: msg.enc };
         try {
           const key = await getE2eeCryptoKey(e2eeConfig.passphrase);
           if (!key) return msg;
@@ -3067,7 +3073,7 @@
             sender: msg.sender,
             timestamp: msg.timestamp,
             type: 'e2ee',
-            starred: !!msg.starred,
+            starredBy: (msg.starredBy && typeof msg.starredBy === 'object') ? msg.starredBy : {},
             reactions: msg.reactions || {},
             viewOnce: !!msg.viewOnce,
             viewedOnce: !!msg.viewedOnce,
@@ -4167,8 +4173,8 @@
       // Render Storage & Cleanup Modal
       function renderStorageModalBody() {
         const chatTotal = state.messages.length;
-        const chatNonStarred = state.messages.filter(m => !m.starred).length;
-        const chatTextOnlyNonStarred = state.messages.filter(m => !m.starred && (m.type === 'text' || !m.type)).length;
+        const chatNonStarred = state.messages.filter(m => !isMsgStarredByMe(m)).length;
+        const chatTextOnlyNonStarred = state.messages.filter(m => !isMsgStarredByMe(m) && (m.type === 'text' || !m.type)).length;
         const plansNonImp = state.plans.filter(p => !p.important).length;
         const eventsNonImp = state.events.filter(e => !e.important).length;
         const goalsNonImp = state.goals.filter(g => !g.important).length;
@@ -4771,7 +4777,7 @@
         let lastDateKey = '';
         const q = (chatSearchQuery || '').trim().toLowerCase();
         const allFiltered = state.messages.filter(m => {
-          if (chatStarredOnly && !m.starred) return false;
+          if (chatStarredOnly && !isMsgStarredByMe(m)) return false;
           if (q && !(String(m.text || '').toLowerCase().includes(q) || getName(m.sender).toLowerCase().includes(q))) return false;
           return true;
         });
@@ -4810,7 +4816,7 @@
           ` : '';
 
           const lockMark = (m._decrypted || m.enc) ? '<span class="opacity-70 mr-0.5" title="End-to-End Encrypted">🔒</span>' : '';
-          const timeMeta = `${lockMark}${m.starred ? '⭐ ' : ''}${m.edited ? '<span class="italic opacity-80 mr-1">edited</span>' : ''}${formatMsgTime(m.timestamp)}${renderTickHtml(m, isMe)}`;
+          const timeMeta = `${lockMark}${isMsgStarredByMe(m) ? '⭐ ' : ''}${m.edited ? '<span class="italic opacity-80 mr-1">edited</span>' : ''}${formatMsgTime(m.timestamp)}${renderTickHtml(m, isMe)}`;
 
           const radiusClass = isMe
             ? `${groupedWithPrev ? 'rounded-tr-lg' : 'rounded-tr-3xl'} ${groupedWithNext ? 'rounded-br-lg' : 'rounded-br-md'} rounded-tl-3xl rounded-bl-3xl`
@@ -4921,7 +4927,7 @@
               ${m.text ? `<button type="button" data-action="copy-msg" data-id="${m.id}" class="text-[11px] font-bold px-2 py-1 rounded-xl text-slate-700 hover:bg-white/80">Copy</button>` : ''}
               ${isMe && (!m.type || m.type === 'text') ? `<button type="button" data-action="edit-msg" data-id="${m.id}" class="text-[11px] font-bold px-2 py-1 rounded-xl text-teal-700 hover:bg-white/80">Edit</button>` : ''}
               <button type="button" data-action="pin-msg" data-id="${m.id}" class="text-xs px-1.5 py-1 rounded-xl ${state.pinnedMsgId === m.id ? 'bg-indigo-100 text-indigo-700' : 'text-slate-600 hover:bg-white/80'}" title="Pin message">📌</button>
-              <button type="button" data-action="star-msg" data-id="${m.id}" class="text-xs px-1.5 py-1 rounded-xl ${m.starred ? 'bg-amber-100 text-amber-600' : 'text-slate-600 hover:bg-white/80'}" title="Star to protect">${m.starred ? '⭐' : '☆'}</button>
+              <button type="button" data-action="star-msg" data-id="${m.id}" class="text-xs px-1.5 py-1 rounded-xl ${isMsgStarredByMe(m) ? 'bg-amber-100 text-amber-600' : 'text-slate-600 hover:bg-white/80'}" title="Star (only visible to you)">${isMsgStarredByMe(m) ? '⭐' : '☆'}</button>
               <button type="button" data-action="delete-msg" data-id="${m.id}" class="text-[11px] font-bold px-2 py-1 rounded-xl text-rose-600 hover:bg-rose-50" title="Delete">Del</button>
             </div>
           ` : '';
@@ -6749,7 +6755,7 @@
         const msgs = state.messages || [];
         const photos = msgs.filter(m => m.type === 'image' && m.media && !m.viewOnce).reverse();
         const voices = msgs.filter(m => m.type === 'voice' && m.media).reverse();
-        const starred = msgs.filter(m => m.starred || m.id === state.pinnedMsgId).reverse();
+        const starred = msgs.filter(m => isMsgStarredByMe(m) || m.id === state.pinnedMsgId).reverse();
 
         let contentHtml = '';
         if (sharedMediaTab === 'photos') {
@@ -6919,7 +6925,7 @@
 
       function archiveAndPruneOldChat() {
         const cutoff = Date.now() - (60 * 24 * 60 * 60 * 1000);
-        const oldMsgs = (state.messages || []).filter(m => (Number(m.timestamp) || 0) < cutoff && !m.starred && m.id !== state.pinnedMsgId);
+        const oldMsgs = (state.messages || []).filter(m => (Number(m.timestamp) || 0) < cutoff && !isMsgStarredByAnyone(m) && m.id !== state.pinnedMsgId);
         if (!oldMsgs.length) {
           showToast('No messages older than 60 days to archive!', 'default');
           return;
@@ -8540,7 +8546,7 @@
         // Star / Important toggles
         else if (action === 'star-msg') {
           const m = state.messages.find(x => x.id === id);
-          if (m) { const box = document.getElementById('chatMessagesBox'); if (box) preserveChatScrollTop = box.scrollTop; m.starred = !m.starred; activeMsgMenuId = null; saveState(false, 'messages'); renderAll(); showToast(m.starred ? 'Message starred ⭐' : 'Unstarred'); }
+          if (m) { const box = document.getElementById('chatMessagesBox'); if (box) preserveChatScrollTop = box.scrollTop; if (!m.starredBy || typeof m.starredBy !== 'object') m.starredBy = {}; const nowStarred = !m.starredBy[currentUser]; if (nowStarred) m.starredBy[currentUser] = true; else delete m.starredBy[currentUser]; m.starred = false; activeMsgMenuId = null; saveState(false, 'messages'); renderAll(); showToast(nowStarred ? 'Starred (private to you) ⭐' : 'Unstarred'); }
         } else if (action === 'delete-msg') {
           state.messages = state.messages.filter(x => x.id !== id);
           saveState(false, 'messages'); renderAll();
@@ -8560,18 +8566,18 @@
         // Granular Storage Cleanup Actions
         else if (action === 'clean-chat-nonstarred') {
           const before = state.messages.length;
-          state.messages = state.messages.filter(m => m.starred);
+          state.messages = state.messages.filter(m => isMsgStarredByAnyone(m) || m.id === state.pinnedMsgId);
           saveState(false, 'messages'); renderStorageModalBody(); renderAll();
           showToast(`Deleted ${before - state.messages.length} non-starred messages`, 'success');
         } else if (action === 'clean-chat-textonly') {
           const before = state.messages.length;
-          state.messages = state.messages.filter(m => m.starred || (m.type && m.type !== 'text'));
+          state.messages = state.messages.filter(m => isMsgStarredByAnyone(m) || m.id === state.pinnedMsgId || (m.type && m.type !== 'text'));
           saveState(false, 'messages'); renderStorageModalBody(); renderAll();
           showToast(`Deleted ${before - state.messages.length} text messages`, 'success');
         } else if (action === 'clean-chat-older7') {
           const cutoff = Date.now() - 7 * 86400000;
           const before = state.messages.length;
-          state.messages = state.messages.filter(m => m.starred || (m.timestamp || 0) >= cutoff);
+          state.messages = state.messages.filter(m => isMsgStarredByAnyone(m) || m.id === state.pinnedMsgId || (m.timestamp || 0) >= cutoff);
           saveState(false, 'messages'); renderStorageModalBody(); renderAll();
           showToast(`Pruned ${before - state.messages.length} older messages`, 'success');
         } else if (action === 'clean-chat-all') {
@@ -8703,7 +8709,7 @@
         } else if (action === 'chat-clear-nonstarred') {
           chatMoreMenuOpen = false;
           const before = state.messages.length;
-          state.messages = state.messages.filter(m => m.starred);
+          state.messages = state.messages.filter(m => isMsgStarredByAnyone(m) || m.id === state.pinnedMsgId);
           saveState(false, 'messages');
           renderAll({ forceBottom: true });
           showToast(`Cleared ${before - state.messages.length} messages (kept ⭐)`, 'success');
