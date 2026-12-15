@@ -2164,6 +2164,7 @@
 
       function saveNotifConfig() {
         try { localStorage.setItem(NOTIF_CONFIG_KEY, JSON.stringify(notifConfig)); } catch (e) {}
+        if (typeof registerFcmToken === 'function') registerFcmToken(true);
       }
 
       function updateNotifSettingsUI() {
@@ -2347,8 +2348,9 @@
         }
 
         const inOpenChat = !isTest && currentTab === 'chat' && !document.hidden && isUnlocked;
-        playNotifSound(notifConfig.sound);
-        if (!inOpenChat && notifConfig.vibrate && navigator.vibrate) {
+        const anyAlertOn = isTest || notifConfig.popupEnabled || notifConfig.browserEnabled;
+        if (anyAlertOn) playNotifSound(notifConfig.sound);
+        if (anyAlertOn && !inOpenChat && notifConfig.vibrate && navigator.vibrate) {
           try { navigator.vibrate([120, 60, 120]); } catch (e) {}
         }
         if (!inOpenChat && notifConfig.popupEnabled) {
@@ -6977,15 +6979,24 @@
         updateFcmStatusBadge();
         const base = getRoomBaseUrl();
         if (!myFcmToken || !base || !currentUser) return;
+        const payloadObj = {
+          token: myFcmToken,
+          enabled: !!notifConfig.browserEnabled,
+          showPreview: !!notifConfig.showPreview,
+          customTitle: (notifConfig.customTitle || '').trim(),
+          deviceStyle: notifConfig.deviceStyle || 'headsup',
+          updatedAt: Date.now()
+        };
+        const sig = `${payloadObj.token}|${payloadObj.enabled}|${payloadObj.showPreview}|${payloadObj.customTitle}|${payloadObj.deviceStyle}`;
         const lastSavedKey = `dm_fcm_saved_${currentUser}`;
-        if (!forcePush && localStorage.getItem(lastSavedKey) === myFcmToken) return;
+        if (!forcePush && localStorage.getItem(lastSavedKey) === sig) return;
         try {
           const res = await fetchWithTimeout(`${base}/fcmTokens/${currentUser}.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token: myFcmToken, updatedAt: Date.now() })
+            body: JSON.stringify(payloadObj)
           }, 5000);
-          if (res.ok) localStorage.setItem(lastSavedKey, myFcmToken);
+          if (res.ok) localStorage.setItem(lastSavedKey, sig);
         } catch (e) {}
       }
 
@@ -7022,32 +7033,60 @@
         } catch (e) {}
       }
 
-      async function getPartnerFcmToken(force = false) {
+      async function getPartnerFcmInfo(force = false) {
         const base = getRoomBaseUrl();
-        if (!base) return '';
+        if (!base) return { token: '', enabled: true, showPreview: true, customTitle: '', deviceStyle: 'headsup' };
         const now = Date.now();
-        if (!force && partnerFcmCache.token && (now - partnerFcmCache.fetchedAt) < 60000) {
-          return partnerFcmCache.token;
+        if (!force && partnerFcmCache.token && (now - partnerFcmCache.fetchedAt) < 5000) {
+          return partnerFcmCache;
         }
         const partnerKey = getPartnerKey();
         try {
           const res = await fetchWithTimeout(`${base}/fcmTokens/${partnerKey}.json`, {}, 4000);
-          if (!res.ok) return partnerFcmCache.token || '';
+          if (!res.ok) return partnerFcmCache;
           const data = await res.json();
           if (data && data.token) {
-            partnerFcmCache = { token: String(data.token).trim(), fetchedAt: now };
-            return partnerFcmCache.token;
+            partnerFcmCache = {
+              token: String(data.token).trim(),
+              enabled: data.enabled !== false,
+              showPreview: data.showPreview !== false,
+              customTitle: (data.customTitle || '').trim(),
+              deviceStyle: data.deviceStyle || 'headsup',
+              fetchedAt: now
+            };
+            return partnerFcmCache;
           }
         } catch (e) {}
-        return partnerFcmCache.token || '';
+        return partnerFcmCache;
+      }
+
+      async function getPartnerFcmToken(force = false) {
+        const info = await getPartnerFcmInfo(force);
+        return info.token || '';
       }
 
       async function sendBackgroundPush(type, extra = {}, overrideToken = '') {
         let relay = loadPushRelayConfig();
         if (!relay.url) relay = await syncPushRelayFromCloud();
         if (!relay.url) return false;
-        const targetToken = overrideToken || await getPartnerFcmToken(type === 'call');
+
+        let targetToken = overrideToken;
+        let title = extra.title || getName(currentUser);
+        let body = extra.body || '';
+
+        if (!overrideToken) {
+          const info = await getPartnerFcmInfo(true);
+          targetToken = info.token || '';
+          if (!targetToken) return false;
+          // Respect receiver's DM Notification toggle!
+          if (info.enabled === false && type !== 'call_cancel') return false;
+          if (type === 'message') {
+            if (info.customTitle) title = info.customTitle;
+            if (info.showPreview === false) body = 'New message';
+          }
+        }
         if (!targetToken) return false;
+
         try {
           const res = await fetchWithTimeout(relay.url, {
             method: 'POST',
@@ -7056,8 +7095,8 @@
               secret: relay.secret,
               token: targetToken,
               type,
-              title: extra.title || getName(currentUser),
-              body: extra.body || '',
+              title,
+              body,
               callMode: extra.callMode || '',
               callId: extra.callId || ''
             })
