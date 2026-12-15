@@ -364,6 +364,10 @@
       touch-action: pan-y;
       user-select: none;
     }
+    #chatMessagesBox {
+      overflow-anchor: auto;
+      overscroll-behavior-y: contain;
+    }
     .swipe-msg-inner {
       transform: translateZ(0);
     }
@@ -533,6 +537,125 @@
     .rtc-fx-bw { filter: grayscale(1) contrast(1.15); }
     .rtc-fx-dreamy { filter: brightness(1.1) saturate(1.2) contrast(0.95) drop-shadow(0 0 8px rgba(244,114,182,0.45)); }
     .rtc-fx-rose { filter: hue-rotate(-14deg) saturate(1.35) brightness(1.05); }
+
+    /* === Handcrafted High-Contrast Dark Mode (body.dm-dark) === */
+    html.dm-dark, body.dm-dark {
+      color-scheme: dark only !important;
+      background: linear-gradient(145deg, #090E1A 0%, #0F172A 50%, #17153B 100%) !important;
+      color: #F8FAFC !important;
+    }
+    body.dm-dark .bg-orb-1, body.dm-dark .bg-orb-2, body.dm-dark .bg-orb-3 {
+      opacity: 0.16 !important;
+    }
+    body.dm-dark .glass-card {
+      background: rgba(15, 23, 42, 0.86) !important;
+      border-color: rgba(148, 163, 184, 0.22) !important;
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65) !important;
+    }
+    body.dm-dark .glass-strong {
+      background: rgba(15, 23, 42, 0.94) !important;
+      border-color: rgba(148, 163, 184, 0.26) !important;
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.75) !important;
+    }
+    body.dm-dark .glass-inset {
+      background: rgba(30, 41, 59, 0.78) !important;
+      border-color: rgba(148, 163, 184, 0.22) !important;
+      color: #F8FAFC !important;
+    }
+    body.dm-dark .glass-pill {
+      background: rgba(30, 41, 59, 0.90) !important;
+      border-color: rgba(148, 163, 184, 0.28) !important;
+      color: #E2E8F0 !important;
+    }
+    body.dm-dark .glass-tint-blue {
+      background: linear-gradient(145deg, rgba(30, 58, 138, 0.42), rgba(15, 23, 42, 0.88)) !important;
+      border-color: rgba(96, 165, 250, 0.28) !important;
+    }
+    body.dm-dark .glass-tint-rose {
+      background: linear-gradient(145deg, rgba(136, 19, 55, 0.38), rgba(15, 23, 42, 0.88)) !important;
+      border-color: rgba(251, 113, 133, 0.28) !important;
+    }
+    body.dm-dark .glass-tint-violet {
+      background: linear-gradient(145deg, rgba(76, 29, 149, 0.42), rgba(15, 23, 42, 0.88)) !important;
+      border-color: rgba(167, 139, 250, 0.30) !important;
+    }
+    body.dm-dark .glass-tint-mint {
+      background: linear-gradient(145deg, rgba(17, 94, 89, 0.40), rgba(15, 23, 42, 0.88)) !important;
+      border-color: rgba(45, 212, 191, 0.28) !important;
+    }
+    body.dm-dark .bg-white, body.dm-dark .bg-white\/95, body.dm-dark .bg-white\/90, body.dm-dark .bg-white\/85, body.dm-dark .bg-white\/80, body.dm-dark .bg-white\/75, body.dm-dark .bg-white\/70, body.dm-dark .bg-white\/65 {
+      background-color: rgba(30, 41, 59, 0.92) !important;
+      color: #F8FAFC !important;
+    }
+    body.dm-dark .bg-slate-50, body.dm-dark .bg-slate-100, body.dm-dark .bg-slate-100\/90, body.dm-dark .bg-slate-200\/75, body.dm-dark .bg-slate-200\/80 {
+      background-color: rgba(30, 41, 59, 0.88) !important;
+    }
+    body.dm-dark .bg-indigo-50, body.dm-dark .bg-indigo-50\/90, body.dm-dark .bg-indigo-100\/95, body.dm-dark .bg-indigo-100 {
+      background-color: rgba(49, 46, 129, 0.65) !important;
+    }
+    body.dm-dark .bg-rose-50, body.dm-dark .bg-rose-50\/90, body.dm-dark .bg-rose-100\/95, body.dm-dark .bg-rose-100 {
+      background-color: rgba(136, 19, 55, 0.55) !important;
+    }
+    body.dm-dark .bg-emerald-50, body.dm-dark .bg-emerald-100, body.dm-dark .bg-teal-50, body.dm-dark .bg-teal-100, body.dm-dark .bg-teal-100\/90 {
+      background-color: rgba(17, 94, 89, 0.55) !important;
+    }
+    body.dm-dark .bg-amber-50, body.dm-dark .bg-amber-100 {
+      background-color: rgba(120, 53, 15, 0.55) !important;
+    }
+    body.dm-dark .text-slate-900, body.dm-dark .text-slate-800, body.dm-dark .text-gray-900, body.dm-dark .text-gray-800 {
+      color: #F8FAFC !important;
+    }
+    body.dm-dark .text-slate-700, body.dm-dark .text-slate-600 {
+      color: #CBD5E1 !important;
+    }
+    body.dm-dark .text-slate-500, body.dm-dark .text-slate-400 {
+      color: #94A3B8 !important;
+    }
+    body.dm-dark .text-indigo-900, body.dm-dark .text-indigo-800, body.dm-dark .text-indigo-700, body.dm-dark .text-indigo-600 {
+      color: #A5B4FC !important;
+    }
+    body.dm-dark .text-rose-800, body.dm-dark .text-rose-700, body.dm-dark .text-rose-600 {
+      color: #FDA4AF !important;
+    }
+    body.dm-dark .text-emerald-800, body.dm-dark .text-emerald-700, body.dm-dark .text-emerald-600, body.dm-dark .text-teal-800, body.dm-dark .text-teal-700 {
+      color: #5EEAD4 !important;
+    }
+    body.dm-dark .text-amber-800, body.dm-dark .text-amber-700, body.dm-dark .text-amber-600 {
+      color: #FCD34D !important;
+    }
+    body.dm-dark .border-white, body.dm-dark .border-white\/90, body.dm-dark .border-white\/80, body.dm-dark .border-white\/70, body.dm-dark .border-white\/60, body.dm-dark .border-slate-200, body.dm-dark .border-slate-200\/90 {
+      border-color: rgba(148, 163, 184, 0.24) !important;
+    }
+    body.dm-dark input, body.dm-dark textarea, body.dm-dark select, body.dm-dark #chatInput {
+      background-color: rgba(15, 23, 42, 0.92) !important;
+      color: #F8FAFC !important;
+      border-color: rgba(148, 163, 184, 0.30) !important;
+    }
+    body.dm-dark input::placeholder, body.dm-dark textarea::placeholder {
+      color: #64748B !important;
+    }
+    body.dm-dark .chat-rich-input:empty::before {
+      color: #64748B !important;
+    }
+    body.dm-dark #chatMessagesBox {
+      background: linear-gradient(180deg, #0B1120 0%, #111827 100%) !important;
+    }
+    body.dm-dark .bg-amber-400 {
+      background-color: #FACC15 !important;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65) !important;
+      color: #0F172A !important;
+    }
+    body.dm-dark .bg-rose-500 {
+      background-color: #F43F5E !important;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45) !important;
+    }
+    body.dm-dark #mobNavSlider {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(45, 212, 191, 0.28)) !important;
+      border-color: rgba(165, 180, 252, 0.45) !important;
+    }
+    body.dm-dark #drawGuessCanvas {
+      background-color: #FFFFFF !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row overflow-x-hidden">
@@ -1758,6 +1881,22 @@
 
         <hr class="border-white/70" />
 
+        <!-- Appearance & Theme (Per-Device Light / Dark Mode) -->
+        <div class="space-y-2.5">
+          <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Appearance &amp; Theme</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="themeLightBtn" data-action="set-theme-mode" data-theme="light" class="py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 glass-btn-primary active:scale-95">
+              <span>☀️ Light Mode</span>
+            </button>
+            <button type="button" id="themeDarkBtn" data-action="set-theme-mode" data-theme="dark" class="py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 glass-pill text-slate-700 active:scale-95">
+              <span>🌙 Dark Mode</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">Saved on this phone only — high-contrast fonts &amp; game colors adjust automatically.</p>
+        </div>
+
+        <hr class="border-white/70" />
+
         <!-- Performance & Privacy -->
         <div class="space-y-2.5">
           <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Performance &amp; Privacy</h4>
@@ -2965,6 +3104,7 @@
           if (m && m.id) {
             const clean = Object.assign({}, m);
             delete clean._sending;
+            delete clean._localSentAt;
             delete clean._locked;
             delete clean._decrypted;
             map[m.id] = clean;
@@ -3086,9 +3226,11 @@
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           return true;
         }
+        if (msg && !msg._localSentAt) msg._localSentAt = Date.now();
         try {
           const encMsg = isE2eeActive() ? await encryptSingleMessage(msg) : Object.assign({}, msg);
           delete encMsg._sending;
+          delete encMsg._localSentAt;
           delete encMsg._locked;
           delete encMsg._decrypted;
           const now = Date.now();
@@ -3234,6 +3376,11 @@
         return merged;
       }
 
+      function getProtectedLocalMessages() {
+        const now = Date.now();
+        return (state.messages || []).filter(m => m && m.id && (m._sending || (m._localSentAt && (now - m._localSentAt) < 30000)));
+      }
+
       async function pullFromCloud(silent = true, forceFull = false) {
         const base = getRoomBaseUrl();
         if (!base || isSyncing) return;
@@ -3292,10 +3439,10 @@
                         if (SYNC_ARRAY_SECTIONS.includes(k)) {
                           const arr = val === null ? [] : (Array.isArray(val) ? val : Object.values(val));
                           if (k === 'messages') {
-                            const unsentLocal = (state.messages || []).filter(m => m && m._sending);
+                            const protectedLocal = getProtectedLocalMessages();
                             const decrypted = sortMessagesChrono(await decryptMessagesList(arr));
                             const seen = new Set(decrypted.map(m => m.id));
-                            unsentLocal.forEach(u => { if (!seen.has(u.id)) decrypted.push(u); });
+                            protectedLocal.forEach(u => { if (!seen.has(u.id)) decrypted.push(u); });
                             state.messages = sortMessagesChrono(decrypted);
                           } else {
                             state[k] = arr;
@@ -3305,7 +3452,7 @@
                         } else {
                           state[k] = val;
                         }
-                        state.sectionVersions[k] = remoteVers[k];
+                        state.sectionVersions[k] = Math.max(Number(state.sectionVersions[k]) || 0, Number(remoteVers[k]) || 0);
                         succeededKeys.push(k);
                       } catch (secErr) {
                         failedSections++;
@@ -3315,15 +3462,15 @@
                   if (succeededKeys.includes('authConfig') || succeededKeys.includes('e2eeBundle')) {
                     await applySyncedSecurityFromState();
                     if (succeededKeys.includes('e2eeBundle')) {
-                      const unsentLocal = (state.messages || []).filter(m => m && m._sending);
+                      const protectedLocal = getProtectedLocalMessages();
                       const decFull = sortMessagesChrono(await decryptMessagesList(state.messages));
                       const seenFull = new Set(decFull.map(m => m.id));
-                      unsentLocal.forEach(u => { if (!seenFull.has(u.id)) decFull.push(u); });
+                      protectedLocal.forEach(u => { if (!seenFull.has(u.id)) decFull.push(u); });
                       state.messages = sortMessagesChrono(decFull);
                       updateMyReadReceipt(currentTab === 'chat' && isUnlocked);
                     }
                   }
-                  if (failedSections === 0) state.lastUpdated = remoteTs;
+                  if (failedSections === 0) state.lastUpdated = Math.max(Number(state.lastUpdated) || 0, remoteTs);
                   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
                   if (succeededKeys.includes('messages')) {
                     const incoming = (state.messages || []).filter(m => !prevMsgIds.has(m.id) && m.sender !== currentUser);
@@ -3350,9 +3497,13 @@
           const remote = JSON.parse(rawText);
           syncConnected = true;
           if (remote && remote.lastUpdated) {
+            const protectedLocalFull = getProtectedLocalMessages();
             state = normalizeRemoteState(remote);
             await applySyncedSecurityFromState();
-            state.messages = sortMessagesChrono(await decryptMessagesList(state.messages));
+            const decFullPull = sortMessagesChrono(await decryptMessagesList(state.messages));
+            const seenFullPull = new Set(decFullPull.map(m => m.id));
+            protectedLocalFull.forEach(u => { if (!seenFullPull.has(u.id)) decFullPull.push(u); });
+            state.messages = sortMessagesChrono(decFullPull);
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             if (hadLocalMsgs) {
               const incoming = (state.messages || []).filter(m => !prevMsgIds.has(m.id) && m.sender !== currentUser);
@@ -4960,7 +5111,7 @@
                 mediaData: reader.result,
                 durationSec: durSec,
                 replyTo: replyObj,
-                timestamp: Date.now(),
+                timestamp: getMonotonicMsgTs(),
                 starred: false,
                 reactions: {},
                 _sending: !!getRoomBaseUrl()
@@ -7288,6 +7439,60 @@
         }, { passive: true });
       })();
 
+      function patchChatMessagesInPlace(box, nextHtml) {
+        if (!box) return;
+        const tpl = document.createElement('template');
+        tpl.innerHTML = nextHtml;
+        const nextNodes = Array.from(tpl.content.children);
+        const curNodes = Array.from(box.children);
+        const getKey = (el, idx) => el.getAttribute('data-swipe-msg-id') || el.getAttribute('data-action') || (el.tagName + ':' + idx + ':' + (el.textContent || '').slice(0, 24));
+
+        // Fast-path 1: 1+ new message(s) appended at bottom (zero teardown of existing messages or images!)
+        if (curNodes.length > 0 && nextNodes.length > curNodes.length) {
+          let prefixMatch = true;
+          for (let i = 0; i < curNodes.length; i++) {
+            if (getKey(curNodes[i], i) !== getKey(nextNodes[i], i)) { prefixMatch = false; break; }
+          }
+          if (prefixMatch) {
+            for (let i = 0; i < curNodes.length; i++) {
+              if (curNodes[i].outerHTML !== nextNodes[i].outerHTML) {
+                box.replaceChild(nextNodes[i], curNodes[i]);
+              }
+            }
+            for (let i = curNodes.length; i < nextNodes.length; i++) {
+              const appended = nextNodes[i];
+              box.appendChild(appended);
+              if (typeof appended.animate === 'function' && appended.hasAttribute('data-swipe-msg-id')) {
+                appended.animate([
+                  { opacity: 0, transform: 'translate3d(0, 10px, 0)' },
+                  { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+                ], { duration: 150, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+              }
+            }
+            return;
+          }
+        }
+
+        // Fast-path 2: Same message list length — replace ONLY the specific row(s) that changed (reactions, edits, menu, ticks)
+        if (curNodes.length > 0 && nextNodes.length === curNodes.length) {
+          let keysMatch = true;
+          for (let i = 0; i < curNodes.length; i++) {
+            if (getKey(curNodes[i], i) !== getKey(nextNodes[i], i)) { keysMatch = false; break; }
+          }
+          if (keysMatch) {
+            for (let i = 0; i < curNodes.length; i++) {
+              if (curNodes[i].outerHTML !== nextNodes[i].outerHTML) {
+                box.replaceChild(nextNodes[i], curNodes[i]);
+              }
+            }
+            return;
+          }
+        }
+
+        // Fallback for filter changes, bulk deletes, or Load Earlier
+        box.innerHTML = nextHtml;
+      }
+
       const tabScrollTop = {};
       let lastRenderedNonChatTab = currentTab;
       let lastRenderedTab = currentTab;
@@ -7404,7 +7609,7 @@
               const newMsgsHtml = renderChatMessagesInnerHtml();
               if (newMsgsHtml !== window._lastChatMsgsSig) {
                 window._lastChatMsgsSig = newMsgsHtml;
-                existingBox.innerHTML = newMsgsHtml;
+                patchChatMessagesInPlace(existingBox, newMsgsHtml);
               }
             }
 
@@ -7698,7 +7903,7 @@
               viewedOnce: false,
               text: '',
               replyTo: replyObj,
-              timestamp: Date.now(),
+              timestamp: getMonotonicMsgTs(),
               starred: false,
               reactions: {},
               _sending: !!getRoomBaseUrl()
@@ -8387,7 +8592,7 @@
               viewedOnce: false,
               text: '',
               replyTo: replyObj,
-              timestamp: Date.now(),
+              timestamp: getMonotonicMsgTs(),
               starred: false,
               reactions: {},
               _sending: !!getRoomBaseUrl()
@@ -8402,13 +8607,13 @@
         else if (action === 'send-sticker') {
           const stk = STICKER_PACK.find(s => s.id === actionBtn.dataset.stickerId);
           if (stk) {
-            const newMsg = { id: uid(), sender: currentUser, type: 'sticker', stickerId: stk.id, text: stk.caption, timestamp: Date.now(), starred: false, reactions: {}, _sending: !!getRoomBaseUrl() };
+            const newMsg = { id: uid(), sender: currentUser, type: 'sticker', stickerId: stk.id, text: stk.caption, timestamp: getMonotonicMsgTs(), starred: false, reactions: {}, _sending: !!getRoomBaseUrl() };
             state.messages.push(newMsg); chatTrayOpen = false; saveState(true, 'messages'); renderAll({ forceBottom: true }); pushSingleMessage(newMsg);
           }
         } else if (action === 'send-gif') {
           const gif = GIF_PACK.find(g => g.id === actionBtn.dataset.gifId);
           if (gif) {
-            const newMsg = { id: uid(), sender: currentUser, type: 'gif', gifId: gif.id, text: gif.sub, timestamp: Date.now(), starred: false, reactions: {}, _sending: !!getRoomBaseUrl() };
+            const newMsg = { id: uid(), sender: currentUser, type: 'gif', gifId: gif.id, text: gif.sub, timestamp: getMonotonicMsgTs(), starred: false, reactions: {}, _sending: !!getRoomBaseUrl() };
             state.messages.push(newMsg); chatTrayOpen = false; saveState(true, 'messages'); renderAll({ forceBottom: true }); pushSingleMessage(newMsg);
           }
         } else if (action === 'react-msg') {
@@ -8513,10 +8718,10 @@
           }
         } else if (action === 'cheer-goal') {
           const g = state.goals.find(x => x.id === id);
-          if (g) { g.cheers = (g.cheers || 0) + 1; state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `👏 Cheering on "${g.title}"!`, timestamp: Date.now(), starred: false, reactions: {} }); fireConfetti(); saveState(); renderAll(); showToast('Cheer sent!', 'success'); }
+          if (g) { g.cheers = (g.cheers || 0) + 1; state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `👏 Cheering on "${g.title}"!`, timestamp: getMonotonicMsgTs(), starred: false, reactions: {} }); fireConfetti(); saveState(); renderAll(); showToast('Cheer sent!', 'success'); }
         } else if (action === 'cheer-partner') {
           const tName = getName(actionBtn.dataset.target);
-          state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `👏 Proud of your progress today, ${tName}!`, timestamp: Date.now(), starred: false, reactions: {} });
+          state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `👏 Proud of your progress today, ${tName}!`, timestamp: getMonotonicMsgTs(), starred: false, reactions: {} });
           fireConfetti(); saveState(false, 'messages'); renderAll(); showToast(`Cheered ${tName}!`, 'success');
                 } else if (action === 'start-direct-call') {
           startDirectRtcCall(actionBtn.dataset.mode || 'video');
@@ -8802,7 +9007,7 @@
       // Buttons & Forms
       function triggerLovePing() {
         const pName = getName(getPartnerKey());
-        state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `❤️ Thinking of you, ${pName}!`, timestamp: Date.now(), starred: false, reactions: {} });
+        state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `❤️ Thinking of you, ${pName}!`, timestamp: getMonotonicMsgTs(), starred: false, reactions: {} });
         logActivity(`sent a love ping to ${pName} ❤️`);
         fireConfetti(); saveState(false, 'messages'); renderAll(); showToast(`Ping sent to ${pName} ❤️`, 'success');
       }
@@ -8909,7 +9114,7 @@
       document.getElementById('sendCallInviteBtn').addEventListener('click', () => {
         const url = getVideoRoomUrl();
         const callMsgId = uid();
-        state.messages.push({ id: callMsgId, sender: currentUser, type: 'call', callUrl: url, callEnded: false, text: 'Video Call Invite', timestamp: Date.now(), starred: false, reactions: {} });
+        state.messages.push({ id: callMsgId, sender: currentUser, type: 'call', callUrl: url, callEnded: false, text: 'Video Call Invite', timestamp: getMonotonicMsgTs(), starred: false, reactions: {} });
         state.activeCall = { id: callMsgId, startedBy: currentUser, startedAt: Date.now(), url };
         logActivity('started a private video call 📹');
         saveState(); closeModal('videoCallModal'); currentTab = 'chat'; renderAll();
@@ -8959,7 +9164,7 @@
         const note = document.getElementById('updateGoalNote').value.trim();
         if (g && !Number.isNaN(val) && val >= 0) {
           g.current = val; g.lastUpdatedBy = currentUser;
-          if (note) state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `🎯 ${g.title}: ${formatGoalValue(val, g.unit)} — ${note}`, timestamp: Date.now(), starred: false, reactions: {} });
+          if (note) state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `🎯 ${g.title}: ${formatGoalValue(val, g.unit)} — ${note}`, timestamp: getMonotonicMsgTs(), starred: false, reactions: {} });
           if (calcPct(g.current, g.target) >= 100) fireConfetti();
           saveState(); closeModal('updateGoalModal'); renderAll(); showToast('Progress updated!', 'success');
         }
@@ -10043,7 +10248,7 @@
           const mm = String(Math.floor(durSec / 60)).padStart(2, '0');
           const ss = String(durSec % 60).padStart(2, '0');
           const label = mode === 'video' ? `📹 Video call · ${mm}:${ss}` : `📞 Audio call · ${mm}:${ss}`;
-          const newMsg = { id: uid(), sender: currentUser, type: 'text', text: label, timestamp: Date.now(), starred: false, reactions: {}, _sending: !!base };
+          const newMsg = { id: uid(), sender: currentUser, type: 'text', text: label, timestamp: getMonotonicMsgTs(), starred: false, reactions: {}, _sending: !!base };
           state.messages.push(newMsg);
           saveState(true, 'messages');
           renderAll({ forceBottom: true });
@@ -10537,6 +10742,38 @@
         const bs = localStorage.getItem('dm_battery_saver') === '1';
         const pb = localStorage.getItem('dm_privacy_blur') === '1';
         if (document.body) document.body.classList.toggle('battery-saver', bs);
+        const THEME_MODE_KEY = 'dm_theme_mode_v1';
+        function applyThemeMode(mode, save = true) {
+          const isDark = mode === 'dark';
+          document.documentElement.classList.toggle('dm-dark', isDark);
+          document.body.classList.toggle('dm-dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark only' : 'light only';
+          const metaCs = document.querySelector('meta[name="color-scheme"]');
+          if (metaCs) metaCs.setAttribute('content', isDark ? 'dark only' : 'light only');
+          const lBtn = document.getElementById('themeLightBtn');
+          const dBtn = document.getElementById('themeDarkBtn');
+          if (lBtn && dBtn) {
+            lBtn.className = isDark
+              ? 'py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 glass-pill text-slate-700 active:scale-95'
+              : 'py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 glass-btn-primary active:scale-95';
+            dBtn.className = isDark
+              ? 'py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 glass-btn-primary active:scale-95'
+              : 'py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 glass-pill text-slate-700 active:scale-95';
+          }
+          if (save) {
+            try { localStorage.setItem(THEME_MODE_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
+          }
+        }
+        try {
+          applyThemeMode(localStorage.getItem(THEME_MODE_KEY) || 'light', false);
+        } catch (e) {}
+        document.addEventListener('click', (ev) => {
+          const tBtn = ev.target && ev.target.closest ? ev.target.closest('[data-action="set-theme-mode"]') : null;
+          if (!tBtn) return;
+          const m = tBtn.dataset.theme === 'dark' ? 'dark' : 'light';
+          applyThemeMode(m, true);
+          showToast(m === 'dark' ? '🌙 Dark Mode enabled' : '☀️ Light Mode enabled', 'success');
+        });
         const bsEl = document.getElementById('batterySaverToggle');
         const pbEl = document.getElementById('privacyBlurToggle');
         if (bsEl) bsEl.checked = bs;
