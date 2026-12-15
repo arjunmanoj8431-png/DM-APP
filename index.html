@@ -26,7 +26,7 @@
 
     /* Critical Low-Network / Offline Fallback CSS (renders instantly before Tailwind loads) */
     *, *::before, *::after { box-sizing: border-box; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     @media (min-width: 768px) {
       .md\:flex { display: flex; }
       .md\:flex-row { flex-direction: row; }
