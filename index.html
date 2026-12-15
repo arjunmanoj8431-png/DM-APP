@@ -3355,6 +3355,7 @@
         renderAll();
         sendMyPresence(true);
         registerFcmToken(false);
+        syncPushRelayFromCloud();
         try { if (window.DMAndroid && typeof window.DMAndroid.clearBgUnread === 'function') window.DMAndroid.clearBgUnread(); } catch (e) {}
         if (window.__dmPendingAction === 'call' || window.__dmPendingAction === 'chat') {
           const act = window.__dmPendingAction;
@@ -6900,6 +6901,25 @@
         };
       }
 
+      async function syncPushRelayFromCloud() {
+        const base = getRoomBaseUrl();
+        if (!base) return loadPushRelayConfig();
+        try {
+          const res = await fetchWithTimeout(`${base}/pushRelay.json`, {}, 4000);
+          if (res.ok) {
+            const remote = await res.json();
+            if (remote && remote.url) {
+              const cfg = { url: String(remote.url).trim().replace(/\/+$/, ''), secret: String(remote.secret || '').trim() };
+              try { localStorage.setItem(PUSH_RELAY_KEY, JSON.stringify(cfg)); } catch (e) {}
+              if (!state.meta) state.meta = {};
+              state.meta.pushRelay = cfg;
+              return cfg;
+            }
+          }
+        } catch (e) {}
+        return loadPushRelayConfig();
+      }
+
       function updateFcmStatusBadge() {
         const badge = document.getElementById('fcmTokenStatusBadge');
         if (!badge) return;
@@ -6980,7 +7000,7 @@
         if (!force && partnerFcmCache.token && (now - partnerFcmCache.fetchedAt) < 60000) {
           return partnerFcmCache.token;
         }
-        const partnerKey = getOtherUser();
+        const partnerKey = getPartnerKey();
         try {
           const res = await fetchWithTimeout(`${base}/fcmTokens/${partnerKey}.json`, {}, 4000);
           if (!res.ok) return partnerFcmCache.token || '';
@@ -6994,7 +7014,8 @@
       }
 
       async function sendBackgroundPush(type, extra = {}, overrideToken = '') {
-        const relay = loadPushRelayConfig();
+        let relay = loadPushRelayConfig();
+        if (!relay.url) relay = await syncPushRelayFromCloud();
         if (!relay.url) return false;
         const targetToken = overrideToken || await getPartnerFcmToken(type === 'call');
         if (!targetToken) return false;
@@ -7020,7 +7041,7 @@
 
       const savePushRelayBtn = document.getElementById('savePushRelayBtn');
       if (savePushRelayBtn) {
-        savePushRelayBtn.addEventListener('click', () => {
+        savePushRelayBtn.addEventListener('click', async () => {
           const cfg = {
             url: (document.getElementById('settingPushRelayUrl')?.value || '').trim().replace(/\/+$/, ''),
             secret: (document.getElementById('settingPushRelaySecret')?.value || '').trim()
@@ -7028,7 +7049,14 @@
           try { localStorage.setItem(PUSH_RELAY_KEY, JSON.stringify(cfg)); } catch (e) {}
           if (!state.meta) state.meta = {};
           state.meta.pushRelay = cfg;
-          saveState(true, 'meta');
+          const base = getRoomBaseUrl();
+          if (base && cfg.url) {
+            fetchWithTimeout(`${base}/pushRelay.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(cfg)
+            }, 5000).catch(() => {});
+          }
           registerFcmToken(true);
           showToast('Background push relay saved & synced!', 'success');
         });
