@@ -17,6 +17,7 @@
         l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
         document.head.appendChild(l);
       }
+
     })();
   </script>
   <script defer src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -478,9 +479,43 @@
       box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
       cursor: pointer;
     }
+
+    /* === Smoothness, Battery Saver & Native Polish === */
+    .modal-backdrop > div { overscroll-behavior: contain; will-change: transform; }
+    #mainContent { will-change: transform, opacity; }
+    @media (max-width: 767px) {
+      .glass-card, .glass-tint-violet, .glass-tint-mint, .glass-tint-rose, .glass-tint-amber {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      .glass-card { background: rgba(255, 255, 255, 0.72); }
+    }
+    body.battery-saver *, body.battery-saver *::before, body.battery-saver *::after {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    #privacyBlurOverlay {
+      backdrop-filter: blur(26px) saturate(120%);
+      -webkit-backdrop-filter: blur(26px) saturate(120%);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+  <!-- Pull to Refresh Pill -->
+  <div id="pullSyncPill" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[90] px-4 py-1.5 rounded-full glass-strong shadow-lg text-xs font-extrabold text-indigo-700 border border-white/90 pointer-events-none">
+    ↓ Pull to sync
+  </div>
+  <!-- Auto Privacy Blur Overlay -->
+  <div id="privacyBlurOverlay" class="hidden fixed inset-0 z-[120] bg-slate-900/45 flex flex-col items-center justify-center p-6 text-center cursor-pointer" data-action="dismiss-privacy-blur">
+    <div class="glass-strong rounded-3xl p-6 max-w-xs w-full space-y-2 shadow-2xl border border-white/80">
+      <div class="text-3xl">🔒</div>
+      <div class="font-extrabold text-slate-900 text-base">Privacy Screen Active</div>
+      <p class="text-xs text-slate-600">Tap anywhere to resume DM</p>
+    </div>
+  </div>
 
   <!-- Ambient Liquid Glass Background -->
   <div class="ambient-bg">
@@ -624,6 +659,14 @@
       <button data-nav="games" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
         <i data-lucide="gamepad-2" class="w-4 h-4"></i>
         <span>Games &amp; Fun</span>
+      </button>
+      <button data-nav="expenses" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+        <i data-lucide="wallet" class="w-4 h-4"></i>
+        <span>Expenses &amp; Splits</span>
+      </button>
+      <button data-nav="checklist" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+        <i data-lucide="list-checks" class="w-4 h-4"></i>
+        <span>Shared Checklist</span>
       </button>
     </nav>
 
@@ -880,6 +923,12 @@
         </button>
         <button data-nav="games" data-close-modal="moreNavModal" class="flex items-center gap-2.5 p-3.5 rounded-2xl glass-pill text-sm font-bold text-slate-800">
           <i data-lucide="gamepad-2" class="w-4 h-4 text-indigo-600"></i> Games &amp; Fun
+        </button>
+        <button data-nav="expenses" data-close-modal="moreNavModal" class="flex items-center gap-2.5 p-3.5 rounded-2xl glass-pill text-sm font-bold text-slate-800">
+          <i data-lucide="wallet" class="w-4 h-4 text-emerald-600"></i> Expenses &amp; Splits
+        </button>
+        <button data-nav="checklist" data-close-modal="moreNavModal" class="flex items-center gap-2.5 p-3.5 rounded-2xl glass-pill text-sm font-bold text-slate-800">
+          <i data-lucide="list-checks" class="w-4 h-4 text-indigo-600"></i> Checklist
         </button>
         <button data-open-modal="settingsModal" data-close-modal="moreNavModal" class="flex items-center gap-2.5 p-3.5 rounded-2xl glass-pill text-sm font-bold text-slate-800">
           <i data-lucide="settings" class="w-4 h-4 text-slate-600"></i> Settings &amp; Data
@@ -1418,6 +1467,108 @@
     </div>
   </div>
 
+
+  <!-- MODAL: Milestone Countdown -->
+  <div id="countdownModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl overflow-hidden animate-in">
+      <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-800">Pin Milestone Countdown ⏳</h3>
+        <button data-close-modal="countdownModal" class="p-1.5 rounded-xl glass-pill text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="countdownForm" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Milestone Title</label>
+          <input id="cdTitleInput" type="text" required placeholder="e.g., Anniversary, Goa Trip, Final Exam" class="w-full px-3.5 py-2.5 rounded-2xl glass-inset text-sm font-medium focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Target Date</label>
+            <input id="cdDateInput" type="date" required class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Emoji</label>
+            <input id="cdEmojiInput" type="text" maxlength="4" value="⏳" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm text-center focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-between items-center gap-2 pt-1">
+          <button type="button" id="cdClearBtn" class="px-3 py-2 rounded-2xl text-xs font-bold text-rose-600 glass-pill">Clear</button>
+          <div class="flex gap-2">
+            <button type="button" data-close-modal="countdownModal" class="px-4 py-2 rounded-2xl text-xs font-bold text-slate-600 glass-pill">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-2xl text-xs font-bold glass-btn-primary">Pin to Home</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Shared Expense -->
+  <div id="expenseModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl overflow-hidden animate-in">
+      <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-800">Add Shared Expense 💸</h3>
+        <button data-close-modal="expenseModal" class="p-1.5 rounded-xl glass-pill text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="expenseForm" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">What was it for?</label>
+          <input id="expTitleInput" type="text" required placeholder="e.g., Coffee Date, Movie Tickets, Dinner" class="w-full px-3.5 py-2.5 rounded-2xl glass-inset text-sm font-medium focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Amount (₹)</label>
+            <input id="expAmountInput" type="number" min="1" step="0.01" required placeholder="450" class="w-full px-3.5 py-2.5 rounded-2xl glass-inset text-sm font-bold focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Date</label>
+            <input id="expDateInput" type="date" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Paid By</label>
+            <select id="expPaidByInput" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-xs font-bold focus:outline-none">
+              <option value="A">Partner A</option>
+              <option value="B">Partner B</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Split Mode</label>
+            <select id="expSplitInput" class="w-full px-3 py-2.5 rounded-2xl glass-inset text-xs font-bold focus:outline-none">
+              <option value="50">Split 50 / 50</option>
+              <option value="100">Full (For Partner)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="expenseModal" class="px-4 py-2 rounded-2xl text-xs font-bold text-slate-600 glass-pill">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-2xl text-xs font-bold glass-btn-primary">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Chat Wallpaper & Bubble Theme -->
+  <div id="chatThemeModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden animate-in max-h-[88dvh] flex flex-col">
+      <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between shrink-0">
+        <h3 class="font-extrabold text-slate-800">Chat Wallpaper &amp; Theme 🎨</h3>
+        <button data-close-modal="chatThemeModal" class="p-1.5 rounded-xl glass-pill text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="chatThemeModalBody" class="p-5 space-y-4 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Shared Media & Starred Gallery -->
+  <div id="sharedMediaModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-strong w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden animate-in max-h-[88dvh] flex flex-col">
+      <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between shrink-0">
+        <h3 class="font-extrabold text-slate-800">Shared Media &amp; Starred 🖼️</h3>
+        <button data-close-modal="sharedMediaModal" class="p-1.5 rounded-xl glass-pill text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="sharedMediaModalBody" class="p-4 sm:p-5 space-y-3 overflow-y-auto"></div>
+    </div>
+  </div>
+
   <!-- Modal: Add Vision Board Card -->
   <div id="visionModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col max-h-[86dvh] animate-in">
@@ -1547,6 +1698,27 @@
             <input id="settingsGlassSlider" type="range" min="10" max="85" step="1" value="34" class="glass-range flex-1 min-w-0 cursor-pointer" />
             <span class="text-[11px] font-bold text-slate-500 shrink-0">Frosted</span>
           </div>
+        </div>
+
+        <hr class="border-white/70" />
+
+        <!-- Performance & Privacy -->
+        <div class="space-y-2.5">
+          <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Performance &amp; Privacy</h4>
+          <label class="flex items-center justify-between gap-3 p-3 rounded-2xl glass-inset cursor-pointer">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800">Battery Saver Mode</div>
+              <div class="text-[11px] text-slate-500">Disable blur &amp; heavy motion for ultra-smooth 60fps</div>
+            </div>
+            <input id="batterySaverToggle" type="checkbox" data-action="toggle-battery-saver" class="w-4 h-4 accent-indigo-600 shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-3 p-3 rounded-2xl glass-inset cursor-pointer">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800">Auto Privacy Blur</div>
+              <div class="text-[11px] text-slate-500">Hide screen content when switching apps or tabs</div>
+            </div>
+            <input id="privacyBlurToggle" type="checkbox" data-action="toggle-privacy-blur" class="w-4 h-4 accent-indigo-600 shrink-0" />
+          </label>
         </div>
 
         <hr class="border-white/70" />
@@ -2018,7 +2190,7 @@
       }
 
       const SYNC_ARRAY_SECTIONS = ['messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'activity'];
-      const SYNC_ALL_SECTIONS = ['profiles', 'authConfig', 'e2eeBundle', 'readReceipts', 'messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'games', 'activity', 'activeCall'];
+      const SYNC_ALL_SECTIONS = ['profiles', 'authConfig', 'e2eeBundle', 'readReceipts', 'messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'games', 'expenses', 'checklist', 'countdown', 'pinnedMsgId', 'activity', 'activeCall'];
 
       let localSaveTimer = null;
       function flushLocalSaveNow() {
@@ -3423,6 +3595,9 @@
 
         const isDefault = authConfig.pinA === '1111' && authConfig.pinB === '2222';
         hint.textContent = isDefault ? `PIN hint: ${getName('A')} 1111 · ${getName('B')} 2222` : 'Enter your 4-digit PIN';
+        const quickBtn = document.getElementById('quickUnlockBtn');
+        const isCloudConnected = !!(syncConfig && syncConfig.url && syncConfig.room);
+        if (quickBtn) quickBtn.classList.toggle('hidden', isCloudConnected);
 
         const dots = document.querySelectorAll('#pinDots span');
         dots.forEach((dot, idx) => {
@@ -3650,6 +3825,14 @@
                 <button data-action="clean-daily-old" class="px-3 py-1.5 rounded-xl glass-pill text-rose-600 font-bold hover:bg-rose-50">Prune</button>
               </div>
               <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-slate-700">Full App Backup (All Data)</span>
+                <button data-action="export-full-backup" class="px-3 py-1.5 rounded-xl glass-pill text-teal-700 font-bold hover:bg-teal-50">Backup JSON</button>
+              </div>
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-slate-700">Archive &amp; Prune Chat (&gt;60 days)</span>
+                <button data-action="archive-prune-chat" class="px-3 py-1.5 rounded-xl glass-pill text-indigo-700 font-bold hover:bg-indigo-50">Archive JSON</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="font-semibold text-slate-700">Realtime Activity Feed (${state.activity.length})</span>
                 <button data-action="clean-activity" class="px-3 py-1.5 rounded-xl glass-pill text-rose-600 font-bold hover:bg-rose-50">Clear</button>
               </div>
@@ -3695,7 +3878,7 @@
 
         const tabTitles = {
           home: 'Dashboard', chat: 'Chat & Call', timetable: 'Timetable', exams: 'Competitive Exam Prep',
-          daily: 'Daily Activity Tracker', plans: 'Shared Plans', events: 'Event Planner', goals: 'Goals & Targets', vision: 'Vision Board', games: 'Games & Fun'
+          daily: 'Daily Activity Tracker', plans: 'Shared Plans', events: 'Event Planner', goals: 'Goals & Targets', vision: 'Vision Board', games: 'Games & Fun', expenses: 'Expenses & Splits', checklist: 'Shared Checklist'
         };
         document.getElementById('desktopPageTitle').textContent = tabTitles[currentTab] || 'Dashboard';
         document.getElementById('mobileHeaderSubtitle').textContent = tabTitles[currentTab] || 'Dashboard';
@@ -3820,7 +4003,15 @@
                 </span>
               </div>
 
+              ${profile.mood ? `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-pill text-[11px] font-bold text-slate-700"><span>Mood:</span><span>${escapeHtml(profile.mood)}</span></div>` : ''}
               ${profile.statusNote ? `<p class="text-xs text-slate-700 glass-inset rounded-2xl px-3 py-2">"${escapeHtml(profile.statusNote)}"</p>` : ''}
+
+              ${isMe ? `
+                <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                  ${['😴 Tired', '🔥 Focused', '💛 Missing you', '😊 Happy', '😌 Calm'].map(md => `
+                    <button data-action="set-mood" data-mood="${md}" class="shrink-0 px-2 py-1 rounded-xl text-[10px] font-bold transition-all ${profile.mood === md ? 'glass-btn-primary' : 'glass-pill text-slate-600'}">${md}</button>
+                  `).join('')}
+                </div>` : ''}
 
               ${isMe ? `
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -3869,8 +4060,23 @@
           `;
         }).join('');
 
+        const cd = state.countdown && state.countdown.date ? state.countdown : null;
+        const cdDays = cd ? daysUntil(cd.date) : null;
+
         return `
-          <div class="space-y-5 animate-in">
+          <div class="space-y-4 animate-in">
+            <!-- Milestone Countdown Strip -->
+            <div class="glass-tint-violet rounded-3xl p-4 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">Milestone Countdown</div>
+                ${cd ? `
+                  <div class="font-extrabold text-slate-900 text-sm mt-0.5 truncate">${escapeHtml(cd.emoji || '⏳')} ${escapeHtml(cd.title)}</div>
+                  <div class="text-xs font-bold text-indigo-700 mt-0.5">${cdDays === 0 ? '🎉 Today!' : cdDays > 0 ? `${cdDays} day${cdDays === 1 ? '' : 's'} to go` : `${Math.abs(cdDays)} days ago`} · ${formatDatePretty(cd.date)}</div>
+                ` : `<div class="text-xs font-semibold text-slate-600 mt-0.5">Pin your next trip, anniversary, or exam!</div>`}
+              </div>
+              <button data-open-modal="countdownModal" class="px-3 py-1.5 rounded-2xl glass-pill text-xs font-extrabold text-indigo-700 shrink-0 active:scale-95">${cd ? 'Edit' : '+ Pin'}</button>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               ${renderPartnerCard('A', pA, metaA, slotsA)}
               ${renderPartnerCard('B', pB, metaB, slotsB)}
@@ -4127,6 +4333,12 @@
                 <button type="button" data-action="toggle-chat-starred" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/80 text-left">
                   <span>⭐</span><span>${chatStarredOnly ? 'Show All Messages' : 'Starred Messages'}</span>
                 </button>
+                <button type="button" data-action="open-shared-media" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/80 text-left">
+                  <span>🖼️</span><span>Shared Media &amp; ⭐</span>
+                </button>
+                <button type="button" data-action="open-chat-theme" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/80 text-left">
+                  <span>🎨</span><span>Wallpaper &amp; Theme</span>
+                </button>
                 <div class="h-px bg-slate-200/70 my-1"></div>
                 <button type="button" data-action="chat-clear-nonstarred" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-rose-50 text-rose-600 text-left">
                   <span>🧹</span><span>Clear Chat (Keep ⭐)</span>
@@ -4148,12 +4360,22 @@
         const e2eeOn = isE2eeActive();
         let lastDateKey = '';
         const q = (chatSearchQuery || '').trim().toLowerCase();
-        const visibleMessages = state.messages.filter(m => {
+        const allFiltered = state.messages.filter(m => {
           if (chatStarredOnly && !m.starred) return false;
           if (q && !(String(m.text || '').toLowerCase().includes(q) || getName(m.sender).toLowerCase().includes(q))) return false;
           return true;
         });
-        const messagesHtml = visibleMessages.map((m, idx) => {
+        const limit = (q || chatStarredOnly) ? allFiltered.length : (window.chatVisibleLimit || 50);
+        const hiddenCount = Math.max(0, allFiltered.length - limit);
+        const visibleMessages = hiddenCount > 0 ? allFiltered.slice(-limit) : allFiltered;
+        const loadMoreHtml = hiddenCount > 0 ? `
+          <div class="flex justify-center mb-3">
+            <button type="button" data-action="load-more-chat" class="px-3.5 py-1.5 rounded-full glass-strong text-[11px] font-extrabold text-indigo-700 shadow-xs active:scale-95">
+              ↑ Load earlier messages (${hiddenCount} more)
+            </button>
+          </div>
+        ` : '';
+        const messagesHtml = loadMoreHtml + visibleMessages.map((m, idx) => {
           const isMe = m.sender === currentUser;
           const prev = idx > 0 ? visibleMessages[idx - 1] : null;
           const next = idx < visibleMessages.length - 1 ? visibleMessages[idx + 1] : null;
@@ -4278,13 +4500,17 @@
 
           const isMenuOpen = activeMsgMenuId === m.id;
           const actionBarHtml = isMenuOpen ? `
-            <div class="pop-soft flex items-center gap-1 mt-1.5 px-2 py-1 rounded-2xl glass-strong shadow-md border border-white/90">
+            <div class="pop-soft flex flex-wrap items-center gap-1 mt-1.5 px-2 py-1 rounded-2xl glass-strong shadow-md border border-white/90 max-w-[92%]">
               <button type="button" data-action="react-msg" data-id="${m.id}" data-emoji="❤️" class="text-sm px-1.5 py-0.5 rounded-xl hover:bg-white/80 active:scale-90 transition-transform">❤️</button>
               <button type="button" data-action="react-msg" data-id="${m.id}" data-emoji="😂" class="text-sm px-1.5 py-0.5 rounded-xl hover:bg-white/80 active:scale-90 transition-transform">😂</button>
+              <button type="button" data-action="react-msg" data-id="${m.id}" data-emoji="😮" class="text-sm px-1.5 py-0.5 rounded-xl hover:bg-white/80 active:scale-90 transition-transform">😮</button>
               <button type="button" data-action="react-msg" data-id="${m.id}" data-emoji="🔥" class="text-sm px-1.5 py-0.5 rounded-xl hover:bg-white/80 active:scale-90 transition-transform">🔥</button>
+              <button type="button" data-action="react-msg" data-id="${m.id}" data-emoji="👍" class="text-sm px-1.5 py-0.5 rounded-xl hover:bg-white/80 active:scale-90 transition-transform">👍</button>
               <span class="w-px h-4 bg-slate-300/70 mx-0.5"></span>
               <button type="button" data-action="reply-msg" data-id="${m.id}" class="text-[11px] font-bold px-2 py-1 rounded-xl text-indigo-700 hover:bg-white/80">Reply</button>
+              ${m.text ? `<button type="button" data-action="copy-msg" data-id="${m.id}" class="text-[11px] font-bold px-2 py-1 rounded-xl text-slate-700 hover:bg-white/80">Copy</button>` : ''}
               ${isMe && (!m.type || m.type === 'text') ? `<button type="button" data-action="edit-msg" data-id="${m.id}" class="text-[11px] font-bold px-2 py-1 rounded-xl text-teal-700 hover:bg-white/80">Edit</button>` : ''}
+              <button type="button" data-action="pin-msg" data-id="${m.id}" class="text-xs px-1.5 py-1 rounded-xl ${state.pinnedMsgId === m.id ? 'bg-indigo-100 text-indigo-700' : 'text-slate-600 hover:bg-white/80'}" title="Pin message">📌</button>
               <button type="button" data-action="star-msg" data-id="${m.id}" class="text-xs px-1.5 py-1 rounded-xl ${m.starred ? 'bg-amber-100 text-amber-600' : 'text-slate-600 hover:bg-white/80'}" title="Star to protect">${m.starred ? '⭐' : '☆'}</button>
               <button type="button" data-action="delete-msg" data-id="${m.id}" class="text-[11px] font-bold px-2 py-1 rounded-xl text-rose-600 hover:bg-rose-50" title="Delete">Del</button>
             </div>
@@ -4441,8 +4667,10 @@
               <button type="button" data-action="clear-chat-filters" class="px-2.5 py-1.5 rounded-xl glass-pill text-[11px] font-bold text-slate-600">Done</button>
             </div>
 
+            ${getOfflineQueueBannerHtml()}
+            ${getPinnedMsgBannerHtml()}
             <div class="relative flex-1 min-h-0 flex flex-col">
-              <div id="chatMessagesBox" class="flex-1 overflow-y-auto px-3.5 sm:px-4 py-3 chat-scroll">
+              <div id="chatMessagesBox" class="flex-1 overflow-y-auto px-3.5 sm:px-4 py-3 chat-scroll" style="${getChatWallpaperStyle()}">
                 ${renderChatMessagesInnerHtml()}
               </div>
               <button id="chatScrollBottomBtn" type="button" class="hidden absolute bottom-3 right-3 z-20 px-3 py-1.5 rounded-full glass-strong shadow-lg text-xs font-extrabold text-indigo-700 border border-white/90 active:scale-95 transition-transform">
@@ -5851,6 +6079,333 @@
         }
       });
 
+
+      // =========================================================================
+      // PRO POLISH PACK: WALLPAPER/THEMES, PINNED MSG, MEDIA GALLERY, EXPENSES, ARCHIVE, OFFLINE
+      // =========================================================================
+      const CHAT_THEME_KEY = 'dm_chat_theme_v1';
+      let sharedMediaTab = 'photos'; // 'photos' | 'voice' | 'starred'
+
+      const WALLPAPER_PRESETS = [
+        { id: 'clear', label: 'Clear Glass', style: '' },
+        { id: 'mint', label: 'Mint Aurora', style: 'background: linear-gradient(160deg, rgba(204,251,241,0.52), rgba(224,242,254,0.45));' },
+        { id: 'blush', label: 'Sunset Blush', style: 'background: linear-gradient(160deg, rgba(252,231,243,0.56), rgba(254,243,199,0.45));' },
+        { id: 'lavender', label: 'Lavender Mist', style: 'background: linear-gradient(160deg, rgba(237,233,254,0.56), rgba(224,231,255,0.48));' },
+        { id: 'sand', label: 'Warm Sand', style: 'background: linear-gradient(160deg, rgba(254,243,199,0.48), rgba(245,245,244,0.55));' },
+        { id: 'night', label: 'Midnight Silk', style: 'background: linear-gradient(160deg, rgba(15,23,42,0.82), rgba(49,46,129,0.78));' }
+      ];
+
+      const BUBBLE_THEMES = [
+        { id: 'violet', label: 'Indigo Violet', cls: 'bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600' },
+        { id: 'rose', label: 'Blush Rose', cls: 'bg-gradient-to-br from-rose-500 via-pink-500 to-fuchsia-600' },
+        { id: 'teal', label: 'Emerald Mint', cls: 'bg-gradient-to-br from-teal-500 via-emerald-500 to-cyan-600' },
+        { id: 'ocean', label: 'Ocean Blue', cls: 'bg-gradient-to-br from-sky-500 via-blue-500 to-indigo-600' }
+      ];
+
+      function loadChatTheme() {
+        try { return JSON.parse(localStorage.getItem(CHAT_THEME_KEY) || '{}') || {}; } catch (e) { return {}; }
+      }
+      function saveChatTheme(cfg) {
+        try { localStorage.setItem(CHAT_THEME_KEY, JSON.stringify(cfg)); } catch (e) {}
+      }
+      function getChatWallpaperStyle() {
+        const cfg = loadChatTheme();
+        if (cfg.customImg) {
+          return `background-image: linear-gradient(rgba(255,255,255,0.22), rgba(255,255,255,0.22)), url('${cfg.customImg}'); background-size: cover; background-position: center;`;
+        }
+        const preset = WALLPAPER_PRESETS.find(w => w.id === cfg.wallpaper) || WALLPAPER_PRESETS[0];
+        return preset.style || '';
+      }
+      function getBubbleThemeClass() {
+        const cfg = loadChatTheme();
+        const b = BUBBLE_THEMES.find(x => x.id === cfg.bubble) || BUBBLE_THEMES[0];
+        return b.cls;
+      }
+
+      function getOfflineQueueBannerHtml() {
+        const queued = (state.messages || []).filter(m => m && m._sending).length;
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (!offline && queued === 0) return '';
+        return `
+          <div class="px-3.5 py-1.5 bg-amber-100/90 border-b border-amber-200 text-amber-900 text-[11px] font-bold flex items-center justify-between gap-2">
+            <span>${offline ? '📡 Offline' : '⏳ Syncing'} · ${queued ? `${queued} message${queued === 1 ? '' : 's'} queued — will send when back online` : 'Waiting for connection...'}</span>
+            <button type="button" data-action="retry-offline-queue" class="px-2 py-0.5 rounded-lg bg-white/80 text-amber-900 font-extrabold text-[10px]">Retry</button>
+          </div>
+        `;
+      }
+
+      function getPinnedMsgBannerHtml() {
+        if (!state.pinnedMsgId) return '';
+        const pm = (state.messages || []).find(m => m.id === state.pinnedMsgId);
+        if (!pm) return '';
+        const preview = pm.type === 'image' ? '📷 Photo' : pm.type === 'voice' ? '🎤 Voice message' : (pm.text || 'Pinned message');
+        return `
+          <div class="px-3.5 py-2 bg-white/65 border-b border-white/70 flex items-center justify-between gap-2 text-xs">
+            <button type="button" data-action="scroll-to-pinned" class="flex-1 min-w-0 text-left flex items-center gap-2">
+              <span class="text-indigo-600 shrink-0">📌</span>
+              <span class="font-bold text-slate-800 truncate"><span class="text-indigo-700">${escapeHtml(getName(pm.sender))}:</span> ${escapeHtml(preview)}</span>
+            </button>
+            <button type="button" data-action="unpin-msg" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 font-bold text-xs shrink-0" title="Unpin">✕</button>
+          </div>
+        `;
+      }
+
+      function renderChatThemeModalBody() {
+        const body = document.getElementById('chatThemeModalBody');
+        if (!body) return;
+        const cfg = loadChatTheme();
+        body.innerHTML = `
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Wallpaper Presets</div>
+            <div class="grid grid-cols-3 gap-2">
+              ${WALLPAPER_PRESETS.map(w => `
+                <button type="button" data-action="set-chat-wallpaper" data-wid="${w.id}" class="p-2.5 rounded-2xl border text-center text-[11px] font-bold ${(!cfg.customImg && (cfg.wallpaper || 'clear') === w.id) ? 'ring-2 ring-indigo-500 border-indigo-400' : 'border-white/80'} glass-inset">
+                  <div class="h-10 rounded-xl mb-1.5 border border-white/80" style="${w.style || 'background: rgba(255,255,255,0.5);'}"></div>
+                  <span class="text-slate-700">${w.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Custom Couple Photo Wallpaper</div>
+            <div class="flex items-center gap-2">
+              <label class="flex-1 py-2.5 px-3 rounded-2xl glass-pill text-center text-xs font-extrabold text-indigo-700 cursor-pointer">
+                📷 Upload Photo
+                <input id="chatWallpaperFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              ${cfg.customImg ? `<button type="button" data-action="clear-chat-wallpaper" class="py-2.5 px-3 rounded-2xl glass-pill text-xs font-extrabold text-rose-600">Remove</button>` : ''}
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Message Bubble Color</div>
+            <div class="grid grid-cols-2 gap-2">
+              ${BUBBLE_THEMES.map(b => `
+                <button type="button" data-action="set-bubble-theme" data-bid="${b.id}" class="p-2.5 rounded-2xl glass-inset flex items-center gap-2 text-xs font-bold ${(cfg.bubble || 'violet') === b.id ? 'ring-2 ring-indigo-500' : ''}">
+                  <span class="w-5 h-5 rounded-full ${b.cls} shrink-0"></span>
+                  <span class="text-slate-800">${b.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        const fileInp = document.getElementById('chatWallpaperFileInput');
+        if (fileInp) {
+          fileInp.addEventListener('change', async (ev) => {
+            const f = ev.target.files && ev.target.files[0];
+            if (!f) return;
+            try {
+              const dataUrl = await compressImageFile(f, 960, 0.72);
+              const next = loadChatTheme();
+              next.customImg = dataUrl;
+              saveChatTheme(next);
+              renderChatThemeModalBody();
+              renderAll();
+              showToast('Chat wallpaper updated! 🎨', 'success');
+            } catch (e) { showToast('Could not load photo', 'error'); }
+          });
+        }
+      }
+
+      function renderSharedMediaModalBody() {
+        const body = document.getElementById('sharedMediaModalBody');
+        if (!body) return;
+        const msgs = state.messages || [];
+        const photos = msgs.filter(m => m.type === 'image' && m.media && !m.viewOnce).reverse();
+        const voices = msgs.filter(m => m.type === 'voice' && m.media).reverse();
+        const starred = msgs.filter(m => m.starred || m.id === state.pinnedMsgId).reverse();
+
+        let contentHtml = '';
+        if (sharedMediaTab === 'photos') {
+          contentHtml = photos.length ? `
+            <div class="grid grid-cols-3 gap-2">
+              ${photos.map(m => `
+                <button type="button" data-action="open-media-preview" data-id="${m.id}" class="aspect-square rounded-2xl overflow-hidden bg-slate-100 border border-white/80 relative active:scale-95">
+                  <img src="${m.media}" alt="Shared photo" class="w-full h-full object-cover" />
+                </button>
+              `).join('')}
+            </div>
+          ` : `<p class="text-xs text-slate-400 text-center py-8">No shared photos yet.</p>`;
+        } else if (sharedMediaTab === 'voice') {
+          contentHtml = voices.length ? `
+            <div class="space-y-2">
+              ${voices.map(m => `
+                <div class="p-3 rounded-2xl glass-inset space-y-1.5">
+                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                    <span>🎤 ${escapeHtml(getName(m.sender))}</span>
+                    <span>${formatDatePretty(new Date(m.timestamp).toISOString().split('T')[0])}</span>
+                  </div>
+                  <audio controls src="${m.media}" class="w-full h-8"></audio>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<p class="text-xs text-slate-400 text-center py-8">No voice notes yet.</p>`;
+        } else {
+          contentHtml = starred.length ? `
+            <div class="space-y-2">
+              ${starred.map(m => `
+                <div class="p-3 rounded-2xl glass-inset space-y-1">
+                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                    <span>${state.pinnedMsgId === m.id ? '📌 Pinned · ' : '⭐ '}${escapeHtml(getName(m.sender))}</span>
+                    <span>${formatChatTime(m.timestamp)}</span>
+                  </div>
+                  <div class="text-xs font-semibold text-slate-800">${escapeHtml(m.text || (m.type === 'image' ? '📷 Photo' : m.type === 'voice' ? '🎤 Voice note' : 'Message'))}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<p class="text-xs text-slate-400 text-center py-8">No starred or pinned messages yet.</p>`;
+        }
+
+        body.innerHTML = `
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-action="set-media-tab" data-tab="photos" class="py-2 rounded-2xl text-xs font-extrabold ${sharedMediaTab === 'photos' ? 'glass-btn-primary' : 'glass-pill text-slate-700'}">Photos (${photos.length})</button>
+            <button type="button" data-action="set-media-tab" data-tab="voice" class="py-2 rounded-2xl text-xs font-extrabold ${sharedMediaTab === 'voice' ? 'glass-btn-primary' : 'glass-pill text-slate-700'}">Voice (${voices.length})</button>
+            <button type="button" data-action="set-media-tab" data-tab="starred" class="py-2 rounded-2xl text-xs font-extrabold ${sharedMediaTab === 'starred' ? 'glass-btn-primary' : 'glass-pill text-slate-700'}">⭐ &amp; 📌 (${starred.length})</button>
+          </div>
+          ${contentHtml}
+        `;
+      }
+
+      // ---- SHARED EXPENSES & SPLITS ----
+      function getExpenseBalanceSummary() {
+        const list = Array.isArray(state.expenses) ? state.expenses : [];
+        let total = 0, aOwesB = 0;
+        list.forEach(ex => {
+          const amt = Number(ex.amount) || 0;
+          total += amt;
+          const share = ex.split === '100' ? amt : amt / 2;
+          if (ex.paidBy === 'A') aOwesB -= share;
+          else aOwesB += share;
+        });
+        const abs = Math.round(Math.abs(aOwesB));
+        let headline = 'All settled up! ✨';
+        if (abs > 0) {
+          headline = aOwesB > 0
+            ? `${getName('A')} owes ${getName('B')} ₹${abs.toLocaleString('en-IN')}`
+            : `${getName('B')} owes ${getName('A')} ₹${abs.toLocaleString('en-IN')}`;
+        }
+        return { total: Math.round(total), aOwesB: Math.round(aOwesB), headline };
+      }
+
+
+      let checklistFilter = 'All';
+      function renderChecklistView() {
+        if (!Array.isArray(state.checklist)) state.checklist = [];
+        const cats = ['All', 'Groceries', 'Trip Packing', 'Date Ideas', 'Bucket List'];
+        const items = state.checklist.filter(it => checklistFilter === 'All' || (it.category || 'Groceries') === checklistFilter);
+        const pending = items.filter(it => !it.done);
+        const done = items.filter(it => it.done);
+        return `
+          <div class="space-y-4 animate-in">
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-slate-900 text-base">Shared Checklist ✅</h3>
+                  <p class="text-xs text-slate-500">${pending.length} to do · ${done.length} completed</p>
+                </div>
+                ${done.length ? `<button type="button" data-action="clear-checklist-done" class="px-3 py-1.5 rounded-2xl glass-pill text-xs font-extrabold text-rose-600 active:scale-95">Clear Done (${done.length})</button>` : ''}
+              </div>
+              <form id="checklistQuickForm" class="flex flex-col sm:flex-row gap-2">
+                <input id="checklistItemInput" type="text" required placeholder="Add groceries, packing item, or date idea..." class="flex-1 px-3.5 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+                <div class="flex gap-2">
+                  <select id="checklistCatInput" class="px-3 py-2.5 rounded-2xl glass-inset text-xs font-bold text-slate-700 focus:outline-none">
+                    <option value="Groceries">🛒 Groceries</option>
+                    <option value="Trip Packing">🧳 Trip Packing</option>
+                    <option value="Date Ideas">💖 Date Ideas</option>
+                    <option value="Bucket List">✨ Bucket List</option>
+                  </select>
+                  <button type="submit" class="px-4 py-2.5 rounded-2xl glass-btn-primary text-xs font-extrabold shrink-0 active:scale-95">+ Add</button>
+                </div>
+              </form>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                ${cats.map(c => `
+                  <button type="button" data-action="set-checklist-cat" data-cat="${c}" class="px-3 py-1.5 rounded-2xl text-xs font-extrabold shrink-0 ${checklistFilter === c ? 'glass-btn-primary' : 'glass-pill text-slate-600'}">${c}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-2">
+              ${items.length ? [...pending, ...done].map(it => `
+                <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl ${it.done ? 'bg-white/40 opacity-65' : 'glass-inset'}">
+                  <button type="button" data-action="toggle-checklist-item" data-id="${it.id}" class="flex items-center gap-3 flex-1 min-w-0 text-left">
+                    <span class="w-5 h-5 rounded-lg flex items-center justify-center shrink-0 text-xs font-black ${it.done ? 'bg-emerald-500 text-white' : 'border-2 border-indigo-400 bg-white/70'}">${it.done ? '✓' : ''}</span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold text-slate-800 truncate ${it.done ? 'line-through' : ''}">${escapeHtml(it.text)}</div>
+                      <div class="text-[10px] font-bold text-slate-500">${escapeHtml(it.category || 'Groceries')} · added by ${escapeHtml(getName(it.addedBy || 'A'))}</div>
+                    </div>
+                  </button>
+                  <button type="button" data-action="delete-checklist-item" data-id="${it.id}" class="p-1.5 rounded-xl glass-pill text-slate-400 hover:text-rose-600 shrink-0" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              `).join('') : `<p class="text-xs text-slate-400 text-center py-8">Nothing here yet — add your first shared item above!</p>`}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderExpensesView() {
+        if (!Array.isArray(state.expenses)) state.expenses = [];
+        const sum = getExpenseBalanceSummary();
+        const sorted = [...state.expenses].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        return `
+          <div class="space-y-4 animate-in">
+            <div class="glass-tint-mint rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-teal-800">Couple Balance</div>
+                <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">${escapeHtml(sum.headline)}</h2>
+                <p class="text-xs font-semibold text-slate-600 mt-0.5">Total shared spending: ₹${sum.total.toLocaleString('en-IN')}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                ${Math.abs(sum.aOwesB) > 0 ? `<button data-action="settle-expenses" class="px-3.5 py-2 rounded-2xl glass-pill text-xs font-extrabold text-teal-800 active:scale-95">Settle Up ✓</button>` : ''}
+                <button data-open-modal="expenseModal" class="px-4 py-2 rounded-2xl glass-btn-primary text-xs font-extrabold active:scale-95">+ Add Expense</button>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-slate-800 text-sm">Expense History (${sorted.length})</h3>
+              </div>
+              ${sorted.length ? sorted.map(ex => `
+                <div class="p-3 rounded-2xl glass-inset flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-800 text-sm truncate">${escapeHtml(ex.title)}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Paid by <span class="font-bold text-slate-700">${escapeHtml(getName(ex.paidBy))}</span> · ${ex.split === '100' ? 'Full' : '50/50 Split'} · ${escapeHtml(ex.date || '')}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-black text-sm text-indigo-700">₹${Number(ex.amount || 0).toLocaleString('en-IN')}</span>
+                    <button data-action="delete-expense" data-id="${ex.id}" class="p-1.5 rounded-xl glass-pill text-slate-400 hover:text-rose-600" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              `).join('') : `<p class="text-xs text-slate-400 text-center py-8">No shared expenses yet — tap + Add Expense to start tracking.</p>`}
+            </div>
+          </div>
+        `;
+      }
+
+      function archiveAndPruneOldChat() {
+        const cutoff = Date.now() - (60 * 24 * 60 * 60 * 1000);
+        const oldMsgs = (state.messages || []).filter(m => (Number(m.timestamp) || 0) < cutoff && !m.starred && m.id !== state.pinnedMsgId);
+        if (!oldMsgs.length) {
+          showToast('No messages older than 60 days to archive!', 'default');
+          return;
+        }
+        try {
+          const blob = new Blob([JSON.stringify(oldMsgs, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `dm-chat-archive-${getTodayKeyStr()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        } catch (e) {}
+        const keepIds = new Set(oldMsgs.map(m => m.id));
+        state.messages = (state.messages || []).filter(m => !keepIds.has(m.id));
+        saveState(false, 'messages');
+        renderStorageModalBody();
+        renderAll();
+        showToast(`Archived & pruned ${oldMsgs.length} old messages! 📦`, 'success');
+      }
+
       function renderGames() {
         const g = ensureGamesState();
         if (!memCards.length) initMemoryGame();
@@ -6362,7 +6917,7 @@
         `;
       }
 
-      const TAB_SLIDE_ORDER = ['home', 'chat', 'timetable', 'exams', 'daily', 'plans', 'events', 'goals', 'vision', 'games'];
+      const TAB_SLIDE_ORDER = ['home', 'chat', 'timetable', 'exams', 'daily', 'plans', 'events', 'goals', 'vision', 'games', 'expenses', 'checklist'];
       const SWIPE_MAIN_TABS = ['home', 'chat', 'timetable', 'exams', 'daily'];
       let pendingTabSlideDir = '';
 
@@ -6387,7 +6942,7 @@
         const slider = document.getElementById('mobNavSlider');
         if (!nav || !slider) return;
         const activeBtn = nav.querySelector(`.mob-nav-btn[data-nav="${currentTab}"]`)
-          || (['plans', 'events', 'goals', 'vision', 'games'].includes(currentTab) ? nav.querySelector('#mobMoreBtn') : null);
+          || (['plans', 'events', 'goals', 'vision', 'games', 'expenses', 'checklist'].includes(currentTab) ? nav.querySelector('#mobMoreBtn') : null);
         if (!activeBtn || activeBtn.offsetWidth === 0) {
           slider.style.opacity = '0';
           return;
@@ -6466,7 +7021,19 @@
         }, { passive: true });
       })();
 
+      const tabScrollTop = {};
+      let lastRenderedNonChatTab = currentTab;
       function renderAll(opts = {}) {
+        // Preserve active input focus during background syncs so typing never stutters
+        const activeEl = document.activeElement;
+        const mainEl = document.getElementById('mainContent');
+        if (opts && opts.fromSync && currentTab !== 'chat' && activeEl && mainEl && mainEl.contains(activeEl) && /^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName)) {
+          return;
+        }
+        if (lastRenderedNonChatTab !== 'chat' && currentTab !== lastRenderedNonChatTab) {
+          tabScrollTop[lastRenderedNonChatTab] = window.scrollY || 0;
+        }
+        const savedScrollY = (currentTab === lastRenderedNonChatTab && currentTab !== 'chat') ? (window.scrollY || 0) : (tabScrollTop[currentTab] || 0);
         document.documentElement.classList.toggle('chat-lock', currentTab === 'chat');
         document.body.classList.toggle('chat-fullscreen', currentTab === 'chat');
         if (currentTab === 'chat') { window.scrollTo(0, 0); syncChatViewportBox(); }
@@ -6638,6 +7205,8 @@
         else if (currentTab === 'goals') pageHtml = renderGoalsView();
         else if (currentTab === 'vision') pageHtml = renderVisionBoardView();
         else if (currentTab === 'games') pageHtml = renderGames();
+        else if (currentTab === 'expenses') pageHtml = renderExpensesView();
+        else if (currentTab === 'checklist') pageHtml = renderChecklistView();
         const viewingBanner = (viewProfile && viewProfile !== currentUser) ? `
           <div class="mb-3 px-3.5 py-2 rounded-2xl glass-tint-violet flex items-center justify-between gap-2 text-xs">
             <span class="font-bold text-indigo-900 truncate">👁️ Viewing <strong>${escapeHtml(getName(viewProfile))}</strong> (View only · Logged in as ${escapeHtml(getName(currentUser))})</span>
@@ -6645,8 +7214,12 @@
           </div>
         ` : '';
         main.innerHTML = viewingBanner + pageHtml;
+        lastRenderedNonChatTab = currentTab;
+        if (currentTab !== 'chat') {
+          requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+        }
 
-        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons({ root: main });
       }
 
       function handleSendChat(e) {
@@ -6981,6 +7554,22 @@
           document.getElementById('statusNoteInput').value = p.statusNote || '';
           const radio = document.querySelector(`input[name="availabilityStatus"][value="${p.status || 'Free'}"]`);
           if (radio) radio.checked = true;
+        } else if (id === 'countdownModal') {
+          const cd = state.countdown || {};
+          document.getElementById('cdTitleInput').value = cd.title || '';
+          document.getElementById('cdDateInput').value = cd.date || '';
+          document.getElementById('cdEmojiInput').value = cd.emoji || '⏳';
+        } else if (id === 'expenseModal') {
+          document.getElementById('expDateInput').value = getTodayKeyStr();
+          document.getElementById('expPaidByInput').value = currentUser;
+          const optA = document.querySelector('#expPaidByInput option[value="A"]');
+          const optB = document.querySelector('#expPaidByInput option[value="B"]');
+          if (optA) optA.textContent = getName('A');
+          if (optB) optB.textContent = getName('B');
+        } else if (id === 'chatThemeModal') {
+          renderChatThemeModalBody();
+        } else if (id === 'sharedMediaModal') {
+          renderSharedMediaModalBody();
         } else if (id === 'videoCallModal') {
           document.getElementById('videoRoomCodePreview').textContent = getVideoRoomUrl();
         } else if (id === 'timetableModal') {
@@ -7569,6 +8158,113 @@
         } else if (action === 'game-mem-reset') {
           initMemoryGame();
           renderAll();
+                } else if (action === 'set-mood') {
+          state.profiles[currentUser].mood = actionBtn.dataset.mood || '';
+          state.profiles[currentUser].statusUpdated = Date.now();
+          saveState(false, 'profiles'); renderAll();
+          showToast(`Mood: ${actionBtn.dataset.mood}`, 'success');
+        } else if (action === 'pin-msg') {
+          state.pinnedMsgId = state.pinnedMsgId === id ? '' : id;
+          activeMsgMenuId = null;
+          saveState(false, 'pinnedMsgId'); renderAll();
+          showToast(state.pinnedMsgId ? 'Message pinned 📌' : 'Unpinned', 'success');
+        } else if (action === 'unpin-msg') {
+          state.pinnedMsgId = '';
+          saveState(false, 'pinnedMsgId'); renderAll();
+        } else if (action === 'scroll-to-pinned') {
+          const box = document.getElementById('chatMessagesBox');
+          if (box) box.scrollTop = Math.max(0, box.scrollHeight * 0.4);
+        } else if (action === 'open-chat-theme') {
+          chatMoreMenuOpen = false; openModal('chatThemeModal');
+        } else if (action === 'open-shared-media') {
+          chatMoreMenuOpen = false; openModal('sharedMediaModal');
+        } else if (action === 'set-chat-wallpaper') {
+          const cfg = loadChatTheme();
+          cfg.wallpaper = actionBtn.dataset.wid || 'clear';
+          delete cfg.customImg;
+          saveChatTheme(cfg); renderChatThemeModalBody(); renderAll();
+        } else if (action === 'clear-chat-wallpaper') {
+          const cfg = loadChatTheme(); delete cfg.customImg;
+          saveChatTheme(cfg); renderChatThemeModalBody(); renderAll();
+        } else if (action === 'set-bubble-theme') {
+          const cfg = loadChatTheme(); cfg.bubble = actionBtn.dataset.bid || 'violet';
+          saveChatTheme(cfg); renderChatThemeModalBody(); renderAll();
+        } else if (action === 'set-media-tab') {
+          sharedMediaTab = actionBtn.dataset.tab || 'photos';
+          renderSharedMediaModalBody();
+        } else if (action === 'open-media-preview') {
+          const m = (state.messages || []).find(x => x.id === id);
+          if (m && m.media) { closeModal('sharedMediaModal'); openMediaViewer(m.media, false, ''); }
+        } else if (action === 'delete-expense') {
+          state.expenses = (state.expenses || []).filter(x => x.id !== id);
+          saveState(false, 'expenses'); renderAll();
+        } else if (action === 'settle-expenses') {
+          const sum = getExpenseBalanceSummary();
+          if (sum.aOwesB !== 0) {
+            state.expenses.push({
+              id: uid(),
+              title: 'Settlement Transfer',
+              amount: Math.abs(sum.aOwesB),
+              paidBy: sum.aOwesB > 0 ? 'A' : 'B',
+              split: '100',
+              date: getTodayKeyStr(),
+              createdAt: Date.now()
+            });
+            saveState(false, 'expenses'); renderAll(); fireConfetti();
+            showToast('All expenses settled! ✨', 'success');
+          }
+        } else if (action === 'archive-prune-chat') {
+          archiveAndPruneOldChat();
+        } else if (action === 'export-full-backup') {
+          const payload = { exportedAt: new Date().toISOString(), app: 'DM-APP', state };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = `dm-full-backup-${getTodayKeyStr()}.json`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          haptic(15);
+          showToast('Full JSON backup downloaded! 📦', 'success');
+        } else if (action === 'load-more-chat') {
+          window.chatVisibleLimit = (window.chatVisibleLimit || 50) + 50;
+          haptic(8);
+          renderAll();
+        } else if (action === 'copy-msg') {
+          const m = (state.messages || []).find(x => x.id === id);
+          if (m && m.text) {
+            navigator.clipboard?.writeText(m.text).catch(() => {});
+            activeMsgMenuId = null;
+            haptic(10);
+            showToast('Message copied 📋', 'success');
+            renderAll();
+          }
+        } else if (action === 'set-checklist-cat') {
+          checklistFilter = actionBtn.dataset.cat || 'All';
+          haptic(8);
+          renderAll();
+        } else if (action === 'toggle-checklist-item') {
+          const it = (state.checklist || []).find(x => x.id === id);
+          if (it) {
+            it.done = !it.done;
+            haptic(12);
+            saveState(false, 'checklist');
+            renderAll();
+          }
+        } else if (action === 'delete-checklist-item') {
+          state.checklist = (state.checklist || []).filter(x => x.id !== id);
+          haptic(10);
+          saveState(false, 'checklist');
+          renderAll();
+        } else if (action === 'clear-checklist-done') {
+          state.checklist = (state.checklist || []).filter(x => !x.done);
+          haptic(12);
+          saveState(false, 'checklist');
+          renderAll();
+        } else if (action === 'dismiss-privacy-blur') {
+          document.getElementById('privacyBlurOverlay')?.classList.add('hidden');
+        } else if (action === 'retry-offline-queue') {
+          flushPendingMessages();
+          showToast('Retrying queued messages...', 'info');
         } else if (action === 'set-owner-filter') {
           const sc = actionBtn.dataset.scope, own = actionBtn.dataset.owner || 'All';
           if (sc === 'exam') examOwnerFilter = own;
@@ -7617,7 +8313,7 @@
         } else if (action === 'delete-goal') { const g = state.goals.find(x => x.id === id); if (g && !canEditOwner(g.owner)) { denyEditToast(g.owner); return; } state.goals = state.goals.filter(x => x.id !== id); saveState(false, 'goals'); renderAll(); }
       });
 
-      document.getElementById('quickUnlockBtn').addEventListener('click', () => unlockApp(authSelectedUser));
+      document.getElementById('quickUnlockBtn').addEventListener('click', () => { if (syncConfig && syncConfig.url && syncConfig.room) return; unlockApp(authSelectedUser); });
 
       document.addEventListener('change', (e) => {
         if (e.target.dataset.action === 'toggle-check') {
@@ -7638,6 +8334,39 @@
       }
       document.getElementById('quickLoveBtn').addEventListener('click', triggerLovePing);
       document.getElementById('mobQuickLoveBtn').addEventListener('click', triggerLovePing);
+
+      document.getElementById('countdownForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.countdown = {
+          title: document.getElementById('cdTitleInput').value.trim(),
+          date: document.getElementById('cdDateInput').value,
+          emoji: document.getElementById('cdEmojiInput').value.trim() || '⏳'
+        };
+        saveState(false, 'countdown'); closeModal('countdownModal'); renderAll();
+        showToast('Milestone pinned to Home! ⏳', 'success');
+      });
+      document.getElementById('cdClearBtn').addEventListener('click', () => {
+        state.countdown = null;
+        saveState(false, 'countdown'); closeModal('countdownModal'); renderAll();
+      });
+      document.getElementById('expenseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!Array.isArray(state.expenses)) state.expenses = [];
+        const title = document.getElementById('expTitleInput').value.trim();
+        const amount = parseFloat(document.getElementById('expAmountInput').value);
+        if (!title || !(amount > 0)) return;
+        state.expenses.push({
+          id: uid(),
+          title,
+          amount,
+          paidBy: document.getElementById('expPaidByInput').value || currentUser,
+          split: document.getElementById('expSplitInput').value || '50',
+          date: document.getElementById('expDateInput').value || getTodayKeyStr(),
+          createdAt: Date.now()
+        });
+        saveState(false, 'expenses'); e.target.reset(); closeModal('expenseModal'); renderAll();
+        showToast('Shared expense added! 💸', 'success');
+      });
 
       document.getElementById('statusForm').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -9177,6 +9906,168 @@
           window.lucide.createIcons();
         }
       });
+      function haptic(ms = 10) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+      }
+
+      // Battery Saver & Auto Privacy Blur Preferences
+      function applyLocalUiPrefs() {
+        const bs = localStorage.getItem('dm_battery_saver') === '1';
+        const pb = localStorage.getItem('dm_privacy_blur') === '1';
+        if (document.body) document.body.classList.toggle('battery-saver', bs);
+        const bsEl = document.getElementById('batterySaverToggle');
+        const pbEl = document.getElementById('privacyBlurToggle');
+        if (bsEl) bsEl.checked = bs;
+        if (pbEl) pbEl.checked = pb;
+      }
+      applyLocalUiPrefs();
+
+      document.addEventListener('change', (e) => {
+        if (e.target && e.target.id === 'batterySaverToggle') {
+          localStorage.setItem('dm_battery_saver', e.target.checked ? '1' : '0');
+          applyLocalUiPrefs();
+          haptic(10);
+          showToast(e.target.checked ? 'Battery Saver ON ⚡' : 'Liquid Glass ON ✨', 'info');
+        } else if (e.target && e.target.id === 'privacyBlurToggle') {
+          localStorage.setItem('dm_privacy_blur', e.target.checked ? '1' : '0');
+          haptic(10);
+          showToast(e.target.checked ? 'Auto Privacy Blur ON 🔒' : 'Auto Privacy Blur OFF', 'info');
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && localStorage.getItem('dm_privacy_blur') === '1') {
+          document.getElementById('privacyBlurOverlay')?.classList.remove('hidden');
+        }
+      });
+
+      // Checklist Quick Add Form (delegated since inside dynamic mainContent)
+      document.addEventListener('submit', (e) => {
+        if (e.target && e.target.id === 'checklistQuickForm') {
+          e.preventDefault();
+          const inp = document.getElementById('checklistItemInput');
+          const cat = document.getElementById('checklistCatInput');
+          const txt = inp ? inp.value.trim() : '';
+          if (!txt) return;
+          if (!Array.isArray(state.checklist)) state.checklist = [];
+          state.checklist.unshift({
+            id: uid(),
+            text: txt,
+            category: cat ? cat.value : 'Groceries',
+            done: false,
+            addedBy: currentUser,
+            createdAt: Date.now()
+          });
+          haptic(12);
+          saveState(false, 'checklist');
+          renderAll();
+          showToast('Added to checklist ✅', 'success');
+        }
+      });
+
+      // Long-Press Quick Reaction Bar on Chat Bubbles
+      (function initChatLongPress() {
+        let lpTimer = null;
+        let lpStartX = 0, lpStartY = 0;
+        document.addEventListener('touchstart', (e) => {
+          const row = e.target.closest && e.target.closest('.swipe-msg-row');
+          if (!row || currentTab !== 'chat') return;
+          const t = e.touches[0];
+          lpStartX = t.clientX; lpStartY = t.clientY;
+          const msgId = row.dataset.swipeMsgId;
+          clearTimeout(lpTimer);
+          lpTimer = setTimeout(() => {
+            if (msgId && activeMsgMenuId !== msgId) {
+              activeMsgMenuId = msgId;
+              haptic(16);
+              renderAll();
+            }
+          }, 420);
+        }, { passive: true });
+        document.addEventListener('touchmove', (e) => {
+          if (!lpTimer) return;
+          const t = e.touches[0];
+          if (Math.abs(t.clientX - lpStartX) > 10 || Math.abs(t.clientY - lpStartY) > 10) {
+            clearTimeout(lpTimer); lpTimer = null;
+          }
+        }, { passive: true });
+        document.addEventListener('touchend', () => { clearTimeout(lpTimer); lpTimer = null; }, { passive: true });
+      })();
+
+      // Smooth Modal Sheet Drag-to-Dismiss
+      (function initModalDragDismiss() {
+        let dragSheet = null, startY = 0, dy = 0;
+        document.addEventListener('touchstart', (e) => {
+          const backdrop = e.target.closest && e.target.closest('.modal-backdrop:not(.hidden)');
+          if (!backdrop) return;
+          const sheet = backdrop.firstElementChild;
+          if (!sheet) return;
+          const scrollable = sheet.querySelector('.overflow-y-auto');
+          if (scrollable && scrollable.scrollTop > 4 && scrollable.contains(e.target)) return;
+          dragSheet = { backdrop, sheet };
+          startY = e.touches[0].clientY;
+          dy = 0;
+          sheet.style.transition = 'none';
+        }, { passive: true });
+        document.addEventListener('touchmove', (e) => {
+          if (!dragSheet) return;
+          dy = e.touches[0].clientY - startY;
+          if (dy > 0) {
+            dragSheet.sheet.style.transform = `translateY(${Math.min(dy, 260)}px)`;
+          }
+        }, { passive: true });
+        document.addEventListener('touchend', () => {
+          if (!dragSheet) return;
+          const { backdrop, sheet } = dragSheet;
+          sheet.style.transition = 'transform 0.22s cubic-bezier(.22,1,.36,1)';
+          if (dy > 90) {
+            sheet.style.transform = 'translateY(100%)';
+            setTimeout(() => {
+              closeModal(backdrop.id);
+              sheet.style.transform = '';
+              sheet.style.transition = '';
+            }, 180);
+          } else {
+            sheet.style.transform = '';
+          }
+          dragSheet = null;
+        }, { passive: true });
+      })();
+
+      // Pull-to-Refresh Sync on Non-Chat Tabs
+      (function initPullToSync() {
+        let startY = 0, pulling = false, ready = false;
+        const pill = document.getElementById('pullSyncPill');
+        document.addEventListener('touchstart', (e) => {
+          if (currentTab === 'chat' || (window.scrollY || 0) > 2) return;
+          if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+          startY = e.touches[0].clientY;
+          pulling = true; ready = false;
+        }, { passive: true });
+        document.addEventListener('touchmove', (e) => {
+          if (!pulling || !pill) return;
+          const dy = e.touches[0].clientY - startY;
+          if (dy > 28 && (window.scrollY || 0) <= 2) {
+            pill.classList.remove('hidden');
+            ready = dy > 78;
+            pill.textContent = ready ? '↻ Release to sync' : '↓ Pull to sync';
+          }
+        }, { passive: true });
+        document.addEventListener('touchend', () => {
+          if (!pulling || !pill) return;
+          pulling = false;
+          if (ready) {
+            pill.textContent = '🔄 Syncing...';
+            haptic(14);
+            Promise.resolve(typeof pullFromCloud === 'function' ? pullFromCloud(false, false) : null).finally(() => {
+              setTimeout(() => pill.classList.add('hidden'), 600);
+            });
+          } else {
+            pill.classList.add('hidden');
+          }
+        }, { passive: true });
+      })();
+
     })();
   </script>
 </body>
