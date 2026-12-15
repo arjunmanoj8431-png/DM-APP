@@ -548,7 +548,7 @@
   </div>
 
   <!-- LOGIN, NEW DEVICE SETUP & APP LOCK OVERLAY -->
-  <div id="authOverlay" class="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xl bg-white/15">
+  <div id="authOverlay" class="fixed inset-0 z-[95] flex items-center justify-center p-4 backdrop-blur-xl bg-white/15">
     <div class="glass-strong w-full max-w-sm rounded-[2rem] p-6 space-y-5 animate-in">
       <div class="text-center space-y-1.5">
         <div class="w-14 h-14 mx-auto rounded-2xl glass-btn-primary flex items-center justify-center font-extrabold text-lg tracking-tight">
@@ -1619,10 +1619,11 @@
   <div id="visionModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col max-h-[86dvh] animate-in">
       <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between shrink-0">
-        <h3 class="font-extrabold text-slate-800">Add to Vision Board ✨</h3>
+        <h3 id="visionModalTitle" class="font-extrabold text-slate-800">Add to Vision Board ✨</h3>
         <button data-close-modal="visionModal" class="p-1.5 rounded-xl glass-pill text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="visionForm" class="p-5 space-y-3.5 overflow-y-auto">
+        <input id="visionEditIdInput" type="hidden" value="" />
         <div>
           <label class="block text-[11px] font-bold text-slate-500 mb-1">Vision Photo (optional)</label>
           <div id="visionPhotoPreviewWrap" class="hidden relative mb-2 rounded-2xl overflow-hidden border border-white/80 bg-slate-100">
@@ -3362,6 +3363,22 @@
         return `last seen ${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${timeStr}`;
       }
 
+
+      async function fetchPartnerPresenceOnce() {
+        const base = getRoomBaseUrl();
+        if (!base || !isUnlocked) return;
+        const pk = getPartnerKey();
+        try {
+          const res = await fetchWithTimeout(`${base}/presence/${pk}.json`, {}, 4000);
+          if (!res.ok) return;
+          const d = await res.json();
+          if (d && typeof d === 'object') {
+            remotePresence[pk] = Object.assign({}, remotePresence[pk], d);
+            refreshChatHeaderPresenceOnly();
+          }
+        } catch (e) {}
+      }
+
       function getPartnerPresenceLine(partnerKey) {
         const p = (remotePresence && remotePresence[partnerKey]) || {};
         const now = Date.now();
@@ -3503,6 +3520,8 @@
           livePresenceStream.addEventListener('patch', onPresEvent);
           livePresenceStream.onerror = () => {
             if (livePresenceStream) { try { livePresenceStream.close(); } catch (e) {} livePresenceStream = null; }
+            clearTimeout(liveReconnectTimer);
+            liveReconnectTimer = setTimeout(() => { if (!document.hidden && isUnlocked) startLiveStreams(); }, 4000);
           };
 
           // Stream 4: Live Read & Delivery Receipts (~60 bytes, immune to device clock differences!)
@@ -3574,8 +3593,12 @@
 
           sendMyPresence(true);
           if (currentTab === 'chat' && isUnlocked) updateMyReadReceipt(true, true);
+          fetchPartnerPresenceOnce();
           presenceHeartbeatTimer = setInterval(() => {
-            if (!document.hidden && isUnlocked) sendMyPresence(true);
+            if (!document.hidden && isUnlocked) {
+              sendMyPresence(true);
+              if (currentTab === 'chat') fetchPartnerPresenceOnce();
+            }
           }, 25000);
         } catch (e) {}
       }
@@ -3736,6 +3759,8 @@
 
       function lockApp(mode = 'lock') {
         if (typeof clearArcadeSessionChat === 'function') clearArcadeSessionChat(true);
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+        document.body.style.overflow = '';
         isUnlocked = false;
         pinBuffer = '';
         authSelectedUser = currentUser;
@@ -6910,7 +6935,11 @@
       }
 
       function renderVisionBoardView() {
+        if (state.visionBoard && !Array.isArray(state.visionBoard) && typeof state.visionBoard === 'object') {
+          state.visionBoard = Object.values(state.visionBoard);
+        }
         if (!Array.isArray(state.visionBoard)) state.visionBoard = [];
+        state.visionBoard = state.visionBoard.filter(v => v && typeof v === 'object');
         const nameA = getName('A'), nameB = getName('B');
         const filters = [
           { key: 'All', label: 'All Visions' },
@@ -7013,6 +7042,9 @@
                             ${st.label}
                           </button>
                           <div class="flex items-center gap-1.5">
+                            <button data-action="edit-vision" data-id="${v.id}" class="p-1.5 rounded-xl glass-pill text-slate-500 hover:text-indigo-600" title="Edit Vision">
+                              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
                             <button data-action="star-vision" data-id="${v.id}" class="p-1.5 rounded-xl glass-pill ${v.important ? 'text-amber-500' : 'text-slate-400'}" title="Pin Vision">
                               ${v.important ? '⭐' : '☆'}
                             </button>
@@ -7044,6 +7076,8 @@
 
       function switchTab(nextTab) {
         if (!nextTab || nextTab === currentTab) return;
+        if (nextTab !== 'home') ensureBackGuard(true);
+        if (nextTab === 'chat' && typeof fetchPartnerPresenceOnce === 'function') fetchPartnerPresenceOnce();
         const prevIdx = TAB_SLIDE_ORDER.indexOf(currentTab);
         const nextIdx = TAB_SLIDE_ORDER.indexOf(nextTab);
         if (prevIdx >= 0 && nextIdx >= 0) {
@@ -7731,6 +7765,15 @@
         } else if (id === 'goalModal') {
           const dIn = document.getElementById('goalDeadlineInput'); if (dIn && !dIn.value) dIn.value = todayISO(30);
         } else if (id === 'visionModal') {
+          const vEdit = document.getElementById('visionEditIdInput');
+          if (vEdit) vEdit.value = '';
+          const vTitle = document.getElementById('visionModalTitle');
+          if (vTitle) vTitle.textContent = 'Add to Vision Board ✨';
+          const vForm = document.getElementById('visionForm');
+          if (vForm) vForm.reset();
+          pendingVisionPhoto = '';
+          const vWrap = document.getElementById('visionPhotoPreviewWrap');
+          if (vWrap) vWrap.classList.add('hidden');
           const ownSel = document.getElementById('visionOwnerInput');
           if (ownSel) {
             ownSel.options[0].textContent = getName('A') + "'s Board";
@@ -7855,7 +7898,7 @@
           const url = (state.activeCall && state.activeCall.url) || getVideoRoomUrl();
           activeCallWindow = window.open(url, '_blank', 'noopener,noreferrer');
         }
-        else if (action === 'logout-app') { lockApp('login'); }
+        else if (action === 'logout-app') { lockApp('login'); return; }
         else if (action === 'quick-status') {
           state.profiles[currentUser].status = actionBtn.dataset.status;
           state.profiles[currentUser].statusUpdated = Date.now();
@@ -8438,6 +8481,28 @@
         } else if (action === 'set-vision-filter') {
           visionFilter = actionBtn.dataset.filter || 'All';
           renderAll();
+        } else if (action === 'edit-vision') {
+          const v = (state.visionBoard || []).find(x => x.id === id);
+          if (v) {
+            openModal('visionModal');
+            const vEdit = document.getElementById('visionEditIdInput');
+            if (vEdit) vEdit.value = v.id;
+            const vHdr = document.getElementById('visionModalTitle');
+            if (vHdr) vHdr.textContent = 'Edit Vision Card ✏️';
+            document.getElementById('visionTitleInput').value = v.title || '';
+            document.getElementById('visionNoteInput').value = v.note || '';
+            document.getElementById('visionOwnerInput').value = v.owner || 'Shared';
+            document.getElementById('visionCategoryInput').value = v.category || 'Dream';
+            document.getElementById('visionTimelineInput').value = v.timeline || '';
+            document.getElementById('visionStatusInput').value = v.status || 'dreaming';
+            pendingVisionPhoto = v.photoData || '';
+            const wrap = document.getElementById('visionPhotoPreviewWrap');
+            const img = document.getElementById('visionPhotoPreview');
+            if (wrap && img && pendingVisionPhoto) {
+              img.src = pendingVisionPhoto;
+              wrap.classList.remove('hidden');
+            }
+          }
         } else if (action === 'star-vision') {
           const v = (state.visionBoard || []).find(x => x.id === id);
           if (v) { v.important = !v.important; saveState(false, 'visionBoard'); renderAll(); }
@@ -8666,10 +8731,15 @@
         state.authConfig = Object.assign({}, authConfig); saveAuthConfig(); saveState(false); renderAll(); showToast('Profiles & PIN lock saved!', 'success');
       });
 
-      document.getElementById('connectFirebaseBtn').addEventListener('click', () => {
+      document.getElementById('connectFirebaseBtn').addEventListener('click', async () => {
         const url = document.getElementById('settingFirebaseUrl').value.trim(), room = document.getElementById('settingRoomCode').value.trim();
         if (!url.startsWith('https://') || !room) { showToast('Enter valid https:// URL & Room Code.', 'error'); return; }
-        syncConfig = { url, room }; saveSyncConfig(); startSyncLoop(); pullFromCloud(false, true);
+        syncConfig = { url, room }; saveSyncConfig(); startSyncLoop();
+        await pullFromCloud(false, true);
+        await applySyncedSecurityFromState();
+        await syncPushRelayFromCloud();
+        if (typeof updateE2eeSettingsUI === 'function') updateE2eeSettingsUI();
+        if (typeof updateFcmStatusBadge === 'function') updateFcmStatusBadge();
       });
       document.getElementById('manualSyncNowBtn').addEventListener('click', () => pullFromCloud(false, false));
       document.getElementById('disconnectFirebaseBtn').addEventListener('click', () => {
@@ -9052,6 +9122,11 @@
         await pullFromCloud(true, true);
         if (btn) { btn.disabled = false; btn.textContent = 'Connect & Auto-Load Space'; }
         if (syncConnected) {
+          await applySyncedSecurityFromState();
+          await syncPushRelayFromCloud();
+          if (state && state.meta && state.meta.turnConfig) {
+            try { localStorage.setItem('dm_turn_config_v1', JSON.stringify(state.meta.turnConfig)); } catch (e) {}
+          }
           if (statusEl) statusEl.textContent = '';
           startSyncLoop();
           renderAll();
@@ -10021,28 +10096,41 @@
           const title = document.getElementById('visionTitleInput').value.trim();
           if (!title) return;
           if (!Array.isArray(state.visionBoard)) state.visionBoard = [];
-          const item = {
-            id: uid(),
-            title,
-            note: document.getElementById('visionNoteInput').value.trim(),
-            owner: document.getElementById('visionOwnerInput').value || currentUser || 'A',
-            category: document.getElementById('visionCategoryInput').value || 'Dream',
-            timeline: document.getElementById('visionTimelineInput').value.trim(),
-            status: document.getElementById('visionStatusInput').value || 'dreaming',
-            photoData: pendingVisionPhoto || '',
-            important: false,
-            createdAt: Date.now()
-          };
-          state.visionBoard.unshift(item);
+          const editId = (document.getElementById('visionEditIdInput')?.value || '').trim();
+          const existing = editId ? state.visionBoard.find(x => x.id === editId) : null;
+          if (existing) {
+            existing.title = title;
+            existing.note = document.getElementById('visionNoteInput').value.trim();
+            existing.owner = document.getElementById('visionOwnerInput').value || existing.owner || 'Shared';
+            existing.category = document.getElementById('visionCategoryInput').value || 'Dream';
+            existing.timeline = document.getElementById('visionTimelineInput').value.trim();
+            existing.status = document.getElementById('visionStatusInput').value || 'dreaming';
+            existing.photoData = pendingVisionPhoto || '';
+            existing.updatedAt = Date.now();
+          } else {
+            state.visionBoard.unshift({
+              id: uid(),
+              title,
+              note: document.getElementById('visionNoteInput').value.trim(),
+              owner: document.getElementById('visionOwnerInput').value || currentUser || 'A',
+              category: document.getElementById('visionCategoryInput').value || 'Dream',
+              timeline: document.getElementById('visionTimelineInput').value.trim(),
+              status: document.getElementById('visionStatusInput').value || 'dreaming',
+              photoData: pendingVisionPhoto || '',
+              important: false,
+              createdAt: Date.now()
+            });
+          }
           pendingVisionPhoto = '';
           const wrap = document.getElementById('visionPhotoPreviewWrap');
           if (wrap) wrap.classList.add('hidden');
+          if (document.getElementById('visionEditIdInput')) document.getElementById('visionEditIdInput').value = '';
           visionForm.reset();
           closeModal('visionModal');
-          logActivity(`pinned "${title}" to Vision Board ✨`);
+          logActivity(existing ? `updated "${title}" on Vision Board ✏️` : `pinned "${title}" to Vision Board ✨`);
           saveState(false, 'visionBoard');
-          renderAll();
-          showToast('Pinned to Vision Board ✨', 'success');
+          renderAll({ force: true });
+          showToast(existing ? 'Vision card updated ✏️' : 'Pinned to Vision Board ✨', 'success');
         });
       }
 
@@ -10079,13 +10167,12 @@
         }
         // 3. Navigate back to Dashboard from any inner tab (including Chat)
         if (currentTab && currentTab !== 'home') {
-          currentTab = 'home';
-          renderAll();
+          switchTab('home');
           return 'handled';
         }
         // 4. Double-back to exit from Home
         const now = Date.now();
-        if (now - lastBackExitPromptTs < 2000) {
+        if (now - lastBackExitPromptTs < 2200) {
           return 'exit';
         }
         lastBackExitPromptTs = now;
@@ -10093,13 +10180,24 @@
         return 'handled';
       };
 
-      // Browser / PWA swipe-back guard
+      let backGuardPushed = false;
+      function ensureBackGuard(forcePush = false) {
+        try {
+          if (forcePush || !backGuardPushed) {
+            backGuardPushed = true;
+            history.pushState({ dmGuard: 1 }, '');
+          }
+        } catch (e) {}
+      }
+      document.addEventListener('pointerdown', () => ensureBackGuard(false), { once: true, passive: true });
+      document.addEventListener('touchstart', () => ensureBackGuard(false), { once: true, passive: true });
       try {
-        history.pushState({ dmGuard: 1 }, '');
         window.addEventListener('popstate', () => {
           const res = window.__dmHandleBackPress();
           if (res !== 'exit') {
             try { history.pushState({ dmGuard: 1 }, ''); } catch (e) {}
+          } else if (window.DMAndroid && typeof window.DMAndroid.exitApp === 'function') {
+            window.DMAndroid.exitApp();
           }
         });
       } catch (e) {}
