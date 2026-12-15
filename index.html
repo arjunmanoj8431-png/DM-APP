@@ -7229,18 +7229,22 @@
         pendingTabSlideDir = '';
         const runSmoothTabSlide = () => {
           if (!main || !slideDirToRun) return;
+          const token = (window._tabSlideToken = (window._tabSlideToken || 0) + 1);
           const dirClass = slideDirToRun === 'left' ? 'tab-slide-left' : 'tab-slide-right';
           main.classList.remove('tab-slide-left', 'tab-slide-right');
           main.style.opacity = '0.18';
           main.style.transform = slideDirToRun === 'left' ? 'translate3d(24%, 0, 0)' : 'translate3d(-24%, 0, 0)';
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
+              if (window._tabSlideToken !== token) return;
               main.style.opacity = '';
               main.style.transform = '';
               main.classList.add(dirClass);
-              main.addEventListener('animationend', () => {
-                main.classList.remove('tab-slide-left', 'tab-slide-right');
-              }, { once: true });
+              setTimeout(() => {
+                if (window._tabSlideToken === token) {
+                  main.classList.remove('tab-slide-left', 'tab-slide-right');
+                }
+              }, 280);
             });
           });
         };
