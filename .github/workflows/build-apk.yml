@@ -9,6 +9,7 @@ on:
       - 'manifest.json'
       - 'icon-512.png'
       - '.github/workflows/build-apk.yml'
+      - 'google-services.json'
 
 jobs:
   build-apk:
@@ -312,9 +313,9 @@ jobs:
                                       if (task.isSuccessful() && task.getResult() != null) {
                                           String fresh = task.getResult();
                                           sp.edit().putString("token", fresh).apply();
-                                          post(() -> {
+                                          webView.post(() -> {
                                               String safe = fresh.replace("\\", "\\\\").replace("'", "\\'");
-                                              evaluateJavascript("if(window.__dmOnFcmToken) window.__dmOnFcmToken('" + safe + "');", null);
+                                              webView.evaluateJavascript("if(window.__dmOnFcmToken) window.__dmOnFcmToken('" + safe + "');", null);
                                           });
                                       }
                                   });
