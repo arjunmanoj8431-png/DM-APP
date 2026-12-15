@@ -737,9 +737,9 @@
         <!-- Primary Right Controls -->
         <div class="flex items-center gap-1.5 shrink-0">
           <!-- Mobile Profile Switcher -->
-          <div class="flex md:hidden items-center glass-inset p-1 rounded-xl">
-            <button id="mobSwitchA" data-switch-user="A" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all max-w-[74px] truncate"></button>
-            <button id="mobSwitchB" data-switch-user="B" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all max-w-[74px] truncate"></button>
+          <div class="flex md:hidden items-center glass-inset p-0.5 rounded-xl min-w-0">
+            <button id="mobSwitchA" data-switch-user="A" class="px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all max-w-[58px] truncate"></button>
+            <button id="mobSwitchB" data-switch-user="B" class="px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all max-w-[58px] truncate"></button>
           </div>
 
           <!-- Desktop-only Glass button in top row -->
@@ -3453,6 +3453,7 @@
 
           // Stream 2: Instant 13-byte timestamp push for read receipts (blue ticks), status & deletions
           liveTsStream = new EventSource(`${base}/lastUpdated.json`);
+          liveTsStream.onopen = () => { if (!syncConnected) { syncConnected = true; updateSyncUI(); } };
           const onTsEvent = (ev) => {
             if (!ev || !ev.data) return;
             addDownloadedBytes(ev.data.length);
@@ -3920,6 +3921,7 @@
       }
 
       function renderChrome() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
         const nameA = getName('A');
         const nameB = getName('B');
         document.getElementById('sidebarCoupleLabel').textContent = `${nameA} & ${nameB}`;
@@ -7662,6 +7664,9 @@
         const el = document.getElementById(id);
         if (!el) return;
         el.style.zIndex = String(++topModalZIndex);
+        el.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        try {
         if (id === 'storageModal') {
           renderStorageModalBody();
         } else if (id === 'settingsModal') {
@@ -7733,12 +7738,11 @@
             ownSel.value = visionFilter === 'B' ? 'B' : (visionFilter === 'Shared' ? 'Shared' : (currentUser || 'A'));
           }
         }
-        el.classList.remove('hidden');
-        document.body.style.overflow = 'hidden';
         if (id === 'cameraModal') {
           setCameraMode('photo');
           startLiveCam();
         }
+        } catch (err) { console.error('openModal setup error:', id, err); }
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
       }
 
@@ -10293,6 +10297,7 @@
       (function initModalDragDismiss() {
         let dragSheet = null, startY = 0, dy = 0;
         document.addEventListener('touchstart', (e) => {
+          if (e.target.closest && e.target.closest('button, a, input, select, textarea, label')) return;
           const backdrop = e.target.closest && e.target.closest('.modal-backdrop:not(.hidden)');
           if (!backdrop) return;
           const sheet = backdrop.firstElementChild;
