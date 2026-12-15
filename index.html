@@ -877,10 +877,11 @@
   <div id="timetableModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="glass-strong w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden animate-in">
       <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between">
-        <h3 class="font-extrabold text-slate-800">Add Timetable Slot</h3>
+        <h3 id="ttModalTitle" class="font-extrabold text-slate-800">Add Timetable Slot</h3>
         <button data-close-modal="timetableModal" class="p-1.5 rounded-xl glass-pill text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="timetableForm" class="p-5 space-y-4">
+        <input id="ttEditIdInput" type="hidden" value="" />
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1.5">Activity / Subject</label>
           <input id="ttTitleInput" type="text" required placeholder="e.g. Quant Practice / Wall Yoga" class="w-full px-3.5 py-2.5 rounded-2xl glass-inset text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
@@ -929,7 +930,7 @@
         </div>
         <div class="flex justify-end gap-2 pt-1">
           <button type="button" data-close-modal="timetableModal" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-600 glass-pill">Cancel</button>
-          <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold glass-btn-primary">Add Slot</button>
+          <button id="ttSubmitBtn" type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold glass-btn-primary">Add Slot</button>
         </div>
       </form>
     </div>
@@ -4728,7 +4729,12 @@
                       </div>
                       <div class="font-bold text-slate-800 text-sm mt-1 truncate">${escapeHtml(s.title)}</div>
                     </div>
-                    <button data-action="delete-slot" data-id="${s.id}" class="p-1.5 rounded-xl glass-pill text-slate-400 hover:text-rose-600 shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    <div class="flex items-center gap-1 shrink-0">
+                      ${canEditOwner(s.owner) ? `
+                        <button data-action="edit-slot" data-id="${s.id}" title="Edit slot" class="p-1.5 rounded-xl glass-pill text-slate-400 hover:text-indigo-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button data-action="delete-slot" data-id="${s.id}" title="Delete slot" class="p-1.5 rounded-xl glass-pill text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                      ` : `<span class="text-[10px] font-bold text-slate-400 px-2 py-1 rounded-xl glass-pill">🔒 View only</span>`}
+                    </div>
                   </div>
                 `).join('') : `<p class="text-xs text-slate-400 text-center py-6">No slots for ${ttDayFilter}.</p>`}
               </div>
@@ -5727,6 +5733,12 @@
         } else if (id === 'videoCallModal') {
           document.getElementById('videoRoomCodePreview').textContent = getVideoRoomUrl();
         } else if (id === 'timetableModal') {
+          const editEl = document.getElementById('ttEditIdInput');
+          if (editEl) editEl.value = '';
+          const titleEl = document.getElementById('ttModalTitle');
+          if (titleEl) titleEl.textContent = 'Add Timetable Slot';
+          const btnEl = document.getElementById('ttSubmitBtn');
+          if (btnEl) btnEl.textContent = 'Add Slot';
           document.getElementById('ttOwnerInput').value = currentUser;
         } else if (id === 'eventModal') {
           const dIn = document.getElementById('eventDateInput'); if (dIn && !dIn.value) dIn.value = todayISO(3);
@@ -6133,6 +6145,20 @@
             msg.reactions[actionBtn.dataset.emoji] = list;
             saveState(false, 'messages'); renderAll();
           }
+        } else if (action === 'edit-slot') {
+          const s = state.timetable.find(x => x.id === id);
+          if (!s) return;
+          if (!canEditOwner(s.owner)) { denyEditToast(s.owner); return; }
+          openModal('timetableModal');
+          document.getElementById('ttEditIdInput').value = s.id;
+          document.getElementById('ttModalTitle').textContent = 'Edit Timetable Slot';
+          document.getElementById('ttSubmitBtn').textContent = 'Save Changes';
+          document.getElementById('ttTitleInput').value = s.title || '';
+          document.getElementById('ttOwnerInput').value = s.owner || currentUser;
+          document.getElementById('ttDayInput').value = s.day || 'Daily';
+          document.getElementById('ttStartInput').value = s.start || '07:00';
+          document.getElementById('ttEndInput').value = s.end || '08:00';
+          document.getElementById('ttTagInput').value = s.tag || 'Study';
         } else if (action === 'delete-slot') { const s = state.timetable.find(x => x.id === id); if (s && !canEditOwner(s.owner)) { denyEditToast(s.owner); return; } state.timetable = state.timetable.filter(x => x.id !== id); saveState(false, 'timetable'); renderAll(); }
         else if (action === 'select-exam') { state.activeExamId = id; saveState(); renderAll(); }
         else if (action === 'delete-exam') {
@@ -6315,8 +6341,29 @@
       document.getElementById('timetableForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const title = document.getElementById('ttTitleInput').value.trim(); if (!title) return;
-        state.timetable.push({ id: uid(), owner: document.getElementById('ttOwnerInput').value, day: document.getElementById('ttDayInput').value, start: document.getElementById('ttStartInput').value, end: document.getElementById('ttEndInput').value, title, tag: document.getElementById('ttTagInput').value });
-        saveState(false, 'timetable'); e.target.reset(); closeModal('timetableModal'); currentTab = 'timetable'; renderAll(); showToast('Slot added!', 'success');
+        const editId = (document.getElementById('ttEditIdInput')?.value || '').trim();
+        const ownerVal = document.getElementById('ttOwnerInput').value;
+        if (!canEditOwner(ownerVal)) { denyEditToast(ownerVal); return; }
+        const slotData = {
+          owner: ownerVal,
+          day: document.getElementById('ttDayInput').value,
+          start: document.getElementById('ttStartInput').value,
+          end: document.getElementById('ttEndInput').value,
+          title,
+          tag: document.getElementById('ttTagInput').value
+        };
+        if (editId) {
+          const existing = state.timetable.find(x => x.id === editId);
+          if (existing) {
+            if (!canEditOwner(existing.owner)) { denyEditToast(existing.owner); return; }
+            Object.assign(existing, slotData);
+          }
+        } else {
+          state.timetable.push({ id: uid(), ...slotData });
+        }
+        if (document.getElementById('ttEditIdInput')) document.getElementById('ttEditIdInput').value = '';
+        saveState(false, 'timetable'); e.target.reset(); closeModal('timetableModal'); currentTab = 'timetable'; renderAll();
+        showToast(editId ? 'Slot updated!' : 'Slot added!', 'success');
       });
 
       document.getElementById('examForm').addEventListener('submit', (e) => {
