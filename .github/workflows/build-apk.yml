@@ -349,11 +349,23 @@ jobs:
               <com.dm.couplehub.RichCapacitorWebView
                   android:id="@+id/webview"
                   android:layout_width="match_parent"
-                  android:layout_height="match_parent" />
+                  android:layout_height="match_parent"
+                  android:forceDarkAllowed="false" />
 
           </androidx.coordinatorlayout.widget.CoordinatorLayout>
           XMLEOF
           cp android/app/src/main/res/layout/bridge_layout_main.xml android/app/src/main/res/layout/capacitor_bridge_layout_main.xml
+          python3 - << 'PYSTYLES'
+          import os, re
+          for path in ['android/app/src/main/res/values/styles.xml', 'android/app/src/main/res/values-night/styles.xml']:
+            if os.path.exists(path):
+              with open(path, 'r', encoding='utf-8') as sf:
+                s = sf.read()
+              if 'android:forceDarkAllowed' not in s:
+                s = re.sub(r'(<style\s+name="AppTheme[^"]*"[^>]*>)', r'\1\n        <item name="android:forceDarkAllowed">false</item>', s)
+                with open(path, 'w', encoding='utf-8') as sf:
+                  sf.write(s)
+          PYSTYLES
 
           cat << 'MAINEOF' > android/app/src/main/java/com/dm/couplehub/MainActivity.java
           package com.dm.couplehub;
@@ -361,8 +373,10 @@ jobs:
           import android.content.Intent;
           import android.os.Build;
           import android.os.Bundle;
+          import android.webkit.WebSettings;
           import android.webkit.WebView;
           import androidx.activity.OnBackPressedCallback;
+          import androidx.appcompat.app.AppCompatDelegate;
           import androidx.core.app.NotificationManagerCompat;
           import com.getcapacitor.BridgeActivity;
 
@@ -389,9 +403,29 @@ jobs:
                   }
               }
 
+              @SuppressWarnings("deprecation")
+              private void disableSystemForceDark() {
+                  try {
+                      WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+                      if (wv != null) {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              wv.setForceDarkAllowed(false);
+                              if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                  wv.getSettings().setForceDark(WebSettings.FORCE_DARK_OFF);
+                              }
+                          }
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                              wv.getSettings().setAlgorithmicDarkeningAllowed(false);
+                          }
+                      }
+                  } catch (Exception ignored) {}
+              }
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
+                  AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
                   super.onCreate(savedInstanceState);
+                  disableSystemForceDark();
                   handleIncomingIntent(getIntent());
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                       @Override
@@ -423,6 +457,7 @@ jobs:
               @Override
               public void onResume() {
                   super.onResume();
+                  disableSystemForceDark();
                   try {
                       getSharedPreferences("dm_fcm", MODE_PRIVATE).edit().putInt("bg_unread", 0).apply();
                       com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
