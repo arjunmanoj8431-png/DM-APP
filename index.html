@@ -2236,7 +2236,7 @@
         return getStarterData();
       }
 
-      const SYNC_ARRAY_SECTIONS = ['messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'activity'];
+      const SYNC_ARRAY_SECTIONS = ['messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'expenses', 'checklist', 'activity'];
       const SYNC_ALL_SECTIONS = ['profiles', 'authConfig', 'e2eeBundle', 'readReceipts', 'messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'games', 'expenses', 'checklist', 'countdown', 'pinnedMsgId', 'activity', 'activeCall'];
 
       let localSaveTimer = null;
@@ -3175,7 +3175,7 @@
         const hadLocalMsgs = prevMsgIds.size > 0;
         try {
           // Step 1: Tiny 13-byte timestamp check
-          const tsRes = await fetchWithTimeout(`${base}/lastUpdated.json`, {}, 5000);
+          const tsRes = await fetchWithTimeout(`${base}/lastUpdated.json`, {}, 8000);
           if (!tsRes.ok) throw new Error('HTTP ' + tsRes.status);
           const tsText = await tsRes.text();
           bytesThisPull += tsText.length;
@@ -3196,7 +3196,7 @@
 
           // Step 2: Delta section check — fetch only sectionVersions (~220 B) and download ONLY changed sections
           if (!forceFull && state.sectionVersions) {
-            const verRes = await fetchWithTimeout(`${base}/sectionVersions.json`, {}, 5000);
+            const verRes = await fetchWithTimeout(`${base}/sectionVersions.json`, {}, 8000);
             if (verRes.ok) {
               const verText = await verRes.text();
               bytesThisPull += verText.length;
@@ -3240,11 +3240,6 @@
             const seenFull = new Set(decFull.map(m => m.id));
             unsentLocal.forEach(u => { if (!seenFull.has(u.id)) decFull.push(u); });
             state.messages = sortMessagesChrono(decFull);
-            if (remote && remote.presence && typeof remote.presence === 'object') {
-              if (remote.presence.A) remotePresence.A = Object.assign({}, remotePresence.A, remote.presence.A);
-              if (remote.presence.B) remotePresence.B = Object.assign({}, remotePresence.B, remote.presence.B);
-              refreshChatHeaderPresenceOnly();
-            }
             updateMyReadReceipt(currentTab === 'chat' && isUnlocked);
                     }
                   }
@@ -3264,7 +3259,7 @@
           }
 
           // Fallback full pull only on initial connect or if sectionVersions wasn't present yet
-          const res = await fetchWithTimeout(`${base}.json`, {}, 9000);
+          const res = await fetchWithTimeout(`${base}.json`, {}, 14000);
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const rawText = await res.text();
           bytesThisPull += rawText.length;
@@ -3287,7 +3282,8 @@
           if (!silent) showToast(`Synced (${formatKB(bytesThisPull)})`, 'success');
         } catch (e) {
           syncConnected = false;
-          if (!silent) showToast('Could not reach Firebase URL.', 'error');
+          const msg = (e && e.name === 'AbortError') ? 'Firebase timed out (slow network)' : ((e && e.message) ? e.message : 'Check internet & URL');
+          if (!silent) showToast('Sync failed: ' + msg, 'error');
         } finally {
           isSyncing = false;
           updateSyncUI();
