@@ -3312,6 +3312,7 @@
         if (livePresenceStream) { try { livePresenceStream.close(); } catch (e) {} livePresenceStream = null; }
         if (liveReceiptStream) { try { liveReceiptStream.close(); } catch (e) {} liveReceiptStream = null; }
         if (liveCallStream) { try { liveCallStream.close(); } catch (e) {} liveCallStream = null; }
+        if (liveArcadeChatStream) { try { liveArcadeChatStream.close(); } catch (e) {} liveArcadeChatStream = null; }
         if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
       }
 
@@ -3540,6 +3541,36 @@
             if (liveCallStream) { try { liveCallStream.close(); } catch (e) {} liveCallStream = null; }
           };
 
+          // Stream 6: Ephemeral Session-Only Arcade Chat
+          liveArcadeChatStream = new EventSource(`${base}/arcadeSessionChat.json`);
+          const onArcadeChatEv = (ev) => {
+            if (!ev || !ev.data) return;
+            try {
+              const payload = JSON.parse(ev.data);
+              const path = payload.path || '/';
+              const data = payload.data;
+              if (path === '/') {
+                if (!data) { arcadeSessionChat = []; renderArcadeChatFeedInPlace(); return; }
+                const arr = Object.values(data).filter(x => x && x.id && (Number(x.ts) || 0) >= arcadeSessionStartTs);
+                arr.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                arcadeSessionChat = arr.slice(-40);
+                renderArcadeChatFeedInPlace();
+              } else if (data && data.id && (Number(data.ts) || 0) >= arcadeSessionStartTs) {
+                if (!arcadeSessionChat.some(x => x.id === data.id)) {
+                  arcadeSessionChat.push(data);
+                  arcadeSessionChat.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                  if (arcadeSessionChat.length > 40) arcadeSessionChat = arcadeSessionChat.slice(-40);
+                  renderArcadeChatFeedInPlace();
+                }
+              }
+            } catch (e) {}
+          };
+          liveArcadeChatStream.addEventListener('put', onArcadeChatEv);
+          liveArcadeChatStream.addEventListener('patch', onArcadeChatEv);
+          liveArcadeChatStream.onerror = () => {
+            if (liveArcadeChatStream) { try { liveArcadeChatStream.close(); } catch (e) {} liveArcadeChatStream = null; }
+          };
+
           sendMyPresence(true);
           if (currentTab === 'chat' && isUnlocked) updateMyReadReceipt(true, true);
           presenceHeartbeatTimer = setInterval(() => {
@@ -3703,6 +3734,7 @@
       }
 
       function lockApp(mode = 'lock') {
+        if (typeof clearArcadeSessionChat === 'function') clearArcadeSessionChat(true);
         isUnlocked = false;
         pinBuffer = '';
         authSelectedUser = currentUser;
@@ -6845,7 +6877,7 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="text-sm font-extrabold text-slate-900">💬 Arcade Chat</span>
-                  <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-[10px] font-extrabold text-indigo-700">${(g.chat || []).length}</span>
+                  <span id="arcadeChatCountBadge" class="px-2 py-0.5 rounded-full bg-indigo-50 text-[10px] font-extrabold text-indigo-700">${arcadeSessionChat.length}</span>
                 </div>
                 <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
                   <button type="button" data-action="arcade-quick-chat" data-text="🔥 Nice!" class="px-2 py-1 rounded-xl glass-pill text-[11px] font-bold text-slate-700 shrink-0 active:scale-95">🔥 Nice!</button>
@@ -6854,7 +6886,7 @@
                 </div>
               </div>
               <div id="arcadeChatFeed" class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-                ${(g.chat && g.chat.length) ? g.chat.slice(-20).map(cm => {
+                ${arcadeSessionChat.length ? arcadeSessionChat.slice(-30).map(cm => {
                   const mine = cm.sender === currentUser;
                   return `
                     <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
@@ -7118,8 +7150,7 @@
           if (currentTab === 'games') {
             const feed = document.getElementById('arcadeChatFeed');
             if (feed) {
-              const g = ensureGamesState();
-              feed.innerHTML = (g.chat && g.chat.length) ? g.chat.slice(-20).map(cm => {
+              feed.innerHTML = arcadeSessionChat.length ? arcadeSessionChat.slice(-30).map(cm => {
                 const mine = cm.sender === currentUser;
                 return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="max-w-[82%] px-3 py-1.5 rounded-2xl text-xs ${mine ? 'bg-indigo-600 text-white' : 'bg-rose-50 border border-rose-200 text-slate-800'}">${!mine ? `<span class="font-extrabold text-rose-600 mr-1">${escapeHtml(getName(cm.sender))}:</span>` : ''}<span>${escapeHtml(cm.text)}</span></div></div>`;
               }).join('') : `<p class="text-[11px] text-slate-400 text-center py-3">Send a quick message or tap a reaction above while playing!</p>`;
@@ -10107,21 +10138,57 @@
         }
       });
 
+      let arcadeSessionChat = [];
+      let arcadeSessionStartTs = Date.now();
+      let liveArcadeChatStream = null;
+
+      function renderArcadeChatFeedInPlace() {
+        const feed = document.getElementById('arcadeChatFeed');
+        const badge = document.getElementById('arcadeChatCountBadge');
+        if (badge) badge.textContent = String(arcadeSessionChat.length);
+        if (!feed) return;
+        feed.innerHTML = arcadeSessionChat.length ? arcadeSessionChat.slice(-30).map(cm => {
+          const mine = cm.sender === currentUser;
+          return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="max-w-[82%] px-3 py-1.5 rounded-2xl text-xs ${mine ? 'bg-indigo-600 text-white' : 'bg-rose-50 border border-rose-200 text-slate-800'}">${!mine ? `<span class="font-extrabold text-rose-600 mr-1">${escapeHtml(getName(cm.sender))}:</span>` : ''}<span>${escapeHtml(cm.text)}</span></div></div>`;
+        }).join('') : `<p class="text-[11px] text-slate-400 text-center py-3">Send a quick message or tap a reaction above while playing!</p>`;
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function clearArcadeSessionChat(syncDelete = true) {
+        arcadeSessionChat = [];
+        window._arcadeChatDraft = '';
+        if (state && state.games && state.games.chat) delete state.games.chat;
+        renderArcadeChatFeedInPlace();
+        if (syncDelete) {
+          const base = getRoomBaseUrl();
+          if (base) {
+            try { fetch(`${base}/arcadeSessionChat.json`, { method: 'DELETE', keepalive: true }).catch(() => {}); } catch (e) {}
+          }
+        }
+      }
+
+      window.addEventListener('pagehide', () => clearArcadeSessionChat(true));
+      window.addEventListener('beforeunload', () => clearArcadeSessionChat(true));
+
       function sendArcadeChatMsg(txt) {
         const clean = String(txt || '').trim();
         if (!clean) return;
         window._arcadeChatDraft = '';
-        const g = ensureGamesState();
-        if (!Array.isArray(g.chat)) g.chat = [];
-        g.chat.push({ id: uid(), sender: currentUser, text: clean, ts: Date.now() });
-        if (g.chat.length > 40) g.chat = g.chat.slice(-40);
+        const msg = { id: uid(), sender: currentUser, text: clean, ts: Date.now() };
+        arcadeSessionChat.push(msg);
+        if (arcadeSessionChat.length > 40) arcadeSessionChat = arcadeSessionChat.slice(-40);
         haptic(10);
-        saveState(false, 'games');
-        renderAll({ force: true });
-        requestAnimationFrame(() => {
-          const feed = document.getElementById('arcadeChatFeed');
-          if (feed) feed.scrollTop = feed.scrollHeight;
-        });
+        const inp = document.getElementById('arcadeChatInput');
+        if (inp) inp.value = '';
+        renderArcadeChatFeedInPlace();
+        const base = getRoomBaseUrl();
+        if (base) {
+          fetchWithTimeout(`${base}/arcadeSessionChat/${msg.id}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(msg)
+          }, 4000).catch(() => {});
+        }
       }
 
       document.addEventListener('submit', (e) => {
