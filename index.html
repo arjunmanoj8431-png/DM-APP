@@ -3318,7 +3318,7 @@
       async function sendMyPresence(isOnline = true, typingTs = null) {
         const base = getRoomBaseUrl();
         if (!base || !isUnlocked) return;
-        const payload = { online: !!isOnline, lastSeen: Date.now() };
+        const payload = { online: !!isOnline, inChat: !!(isOnline && currentTab === 'chat' && !document.hidden && isUnlocked), lastSeen: Date.now() };
         if (typingTs !== null) payload.typingTs = typingTs;
         try {
           await fetchWithTimeout(`${base}/presence/${currentUser}.json`, {
@@ -4439,7 +4439,7 @@
           `).join('');
 
           const replyQuoteHtml = m.replyTo ? `
-            <div class="mb-1.5 px-2.5 py-1.5 rounded-xl text-[11px] border-l-2 ${isMe ? 'bg-white/15 border-white/70 text-indigo-100' : 'bg-slate-900/5 border-indigo-400 text-slate-600'}">
+            <div ${m.replyTo.id ? `data-action="jump-to-msg" data-id="${escapeHtml(m.replyTo.id)}"` : ''} class="mb-1.5 px-2.5 py-1.5 rounded-xl text-[11px] border-l-2 cursor-pointer active:scale-[0.98] transition-transform ${isMe ? 'bg-white/15 border-white/70 text-indigo-100 hover:bg-white/25' : 'bg-slate-900/5 border-indigo-400 text-slate-600 hover:bg-slate-900/10'}">
               <div class="font-bold text-[10px] opacity-90">${escapeHtml(getName(m.replyTo.sender))}</div>
               <div class="truncate opacity-85">${escapeHtml(m.replyTo.preview)}</div>
             </div>
@@ -6839,6 +6839,38 @@
             </div>
 
             ${gameBody}
+
+            <!-- Arcade Live Chat / Banter Box -->
+            <div class="glass-card rounded-3xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-extrabold text-slate-900">💬 Arcade Chat</span>
+                  <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-[10px] font-extrabold text-indigo-700">${(g.chat || []).length}</span>
+                </div>
+                <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                  <button type="button" data-action="arcade-quick-chat" data-text="🔥 Nice!" class="px-2 py-1 rounded-xl glass-pill text-[11px] font-bold text-slate-700 shrink-0 active:scale-95">🔥 Nice!</button>
+                  <button type="button" data-action="arcade-quick-chat" data-text="😂 Oof!" class="px-2 py-1 rounded-xl glass-pill text-[11px] font-bold text-slate-700 shrink-0 active:scale-95">😂 Oof!</button>
+                  <button type="button" data-action="arcade-quick-chat" data-text="GG 🤝" class="px-2 py-1 rounded-xl glass-pill text-[11px] font-bold text-slate-700 shrink-0 active:scale-95">GG 🤝</button>
+                </div>
+              </div>
+              <div id="arcadeChatFeed" class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                ${(g.chat && g.chat.length) ? g.chat.slice(-20).map(cm => {
+                  const mine = cm.sender === currentUser;
+                  return `
+                    <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+                      <div class="max-w-[82%] px-3 py-1.5 rounded-2xl text-xs ${mine ? 'bg-indigo-600 text-white' : 'bg-rose-50 border border-rose-200 text-slate-800'}">
+                        ${!mine ? `<span class="font-extrabold text-rose-600 mr-1">${escapeHtml(getName(cm.sender))}:</span>` : ''}
+                        <span>${escapeHtml(cm.text)}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('') : `<p class="text-[11px] text-slate-400 text-center py-3">Send a quick message or tap a reaction above while playing!</p>`}
+              </div>
+              <form id="arcadeChatForm" class="flex items-center gap-2 pt-1">
+                <input id="arcadeChatInput" type="text" value="${escapeHtml(window._arcadeChatDraft || '')}" placeholder="Trash-talk or cheer in games..." class="flex-1 min-w-0 px-3.5 py-2 rounded-2xl glass-inset text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+                <button type="submit" class="px-3.5 py-2 rounded-2xl glass-btn-primary text-xs font-extrabold shrink-0 active:scale-95">Send</button>
+              </form>
+            </div>
           </div>
         `;
       }
@@ -7079,16 +7111,32 @@
       const tabScrollTop = {};
       let lastRenderedNonChatTab = currentTab;
       function renderAll(opts = {}) {
-        // Preserve active input focus during background syncs so typing never stutters
+        // Preserve active input focus & typed text during any background/non-forced re-render
         const activeEl = document.activeElement;
         const mainEl = document.getElementById('mainContent');
-        if (opts && opts.fromSync && currentTab !== 'chat' && activeEl && mainEl && mainEl.contains(activeEl) && /^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName)) {
+        if ((!opts || !opts.force) && currentTab !== 'chat' && activeEl && mainEl && mainEl.contains(activeEl) && (/^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName) || activeEl.isContentEditable)) {
+          if (currentTab === 'games') {
+            const feed = document.getElementById('arcadeChatFeed');
+            if (feed) {
+              const g = ensureGamesState();
+              feed.innerHTML = (g.chat && g.chat.length) ? g.chat.slice(-20).map(cm => {
+                const mine = cm.sender === currentUser;
+                return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="max-w-[82%] px-3 py-1.5 rounded-2xl text-xs ${mine ? 'bg-indigo-600 text-white' : 'bg-rose-50 border border-rose-200 text-slate-800'}">${!mine ? `<span class="font-extrabold text-rose-600 mr-1">${escapeHtml(getName(cm.sender))}:</span>` : ''}<span>${escapeHtml(cm.text)}</span></div></div>`;
+              }).join('') : `<p class="text-[11px] text-slate-400 text-center py-3">Send a quick message or tap a reaction above while playing!</p>`;
+              feed.scrollTop = feed.scrollHeight;
+            }
+          }
           return;
         }
         if (lastRenderedNonChatTab !== 'chat' && currentTab !== lastRenderedNonChatTab) {
           tabScrollTop[lastRenderedNonChatTab] = window.scrollY || 0;
         }
         const savedScrollY = (currentTab === lastRenderedNonChatTab && currentTab !== 'chat') ? (window.scrollY || 0) : (tabScrollTop[currentTab] || 0);
+        const inChatNow = (currentTab === 'chat' && !document.hidden && isUnlocked);
+        if (window._lastPresInChat !== inChatNow) {
+          window._lastPresInChat = inChatNow;
+          if (typeof sendMyPresence === 'function' && isUnlocked) sendMyPresence(true);
+        }
         document.documentElement.classList.toggle('chat-lock', currentTab === 'chat');
         document.body.classList.toggle('chat-fullscreen', currentTab === 'chat');
         if (currentTab === 'chat') { window.scrollTo(0, 0); syncChatViewportBox(); }
@@ -7260,7 +7308,13 @@
         else if (currentTab === 'events') pageHtml = renderEventsView();
         else if (currentTab === 'goals') pageHtml = renderGoalsView();
         else if (currentTab === 'vision') pageHtml = renderVisionBoardView();
-        else if (currentTab === 'games') pageHtml = renderGames();
+        else if (currentTab === 'games') {
+          pageHtml = renderGames();
+          requestAnimationFrame(() => {
+            const feed = document.getElementById('arcadeChatFeed');
+            if (feed) feed.scrollTop = feed.scrollHeight;
+          });
+        }
         else if (currentTab === 'expenses') pageHtml = renderExpensesView();
         else if (currentTab === 'checklist') pageHtml = renderChecklistView();
         const viewingBanner = (viewProfile && viewProfile !== currentUser) ? `
@@ -8241,9 +8295,10 @@
         } else if (action === 'unpin-msg') {
           state.pinnedMsgId = '';
           saveState(false, 'pinnedMsgId'); renderAll();
+        } else if (action === 'jump-to-msg') {
+          jumpToChatMessage(id);
         } else if (action === 'scroll-to-pinned') {
-          const box = document.getElementById('chatMessagesBox');
-          if (box) box.scrollTop = Math.max(0, box.scrollHeight * 0.4);
+          if (state.pinnedMsgId) jumpToChatMessage(state.pinnedMsgId);
         } else if (action === 'open-chat-theme') {
           chatMoreMenuOpen = false; openModal('chatThemeModal');
         } else if (action === 'open-shared-media') {
@@ -8324,12 +8379,15 @@
           state.checklist = (state.checklist || []).filter(x => x.id !== id);
           haptic(10);
           saveState(false, 'checklist');
-          renderAll();
+          renderAll({ force: true });
         } else if (action === 'clear-checklist-done') {
           state.checklist = (state.checklist || []).filter(x => !x.done);
           haptic(12);
           saveState(false, 'checklist');
-          renderAll();
+          renderAll({ force: true });
+        } else if (action === 'arcade-quick-chat') {
+          const txt = actionBtn.dataset.text || '';
+          if (txt) sendArcadeChatMsg(txt);
         } else if (action === 'dismiss-privacy-blur') {
           document.getElementById('privacyBlurOverlay')?.classList.add('hidden');
         } else if (action === 'retry-offline-queue') {
@@ -9234,6 +9292,12 @@
         let body = extra.body || '';
 
         if (!overrideToken) {
+          if (type === 'message') {
+            const pp = (remotePresence && remotePresence[getPartnerKey()]) || {};
+            if (pp.online && pp.inChat && (Date.now() - (Number(pp.lastSeen) || 0)) < 25000) {
+              return false;
+            }
+          }
           const info = await getPartnerFcmInfo(true);
           targetToken = info.token || '';
           if (!targetToken) return false;
@@ -10016,6 +10080,59 @@
           window.lucide.createIcons();
         }
       });
+
+      function jumpToChatMessage(msgId) {
+        if (!msgId) return;
+        const idx = (state.messages || []).findIndex(m => m.id === msgId);
+        if (idx === -1) { showToast('Original message not found', 'default'); return; }
+        const neededLimit = (state.messages || []).length - idx + 5;
+        if ((window.chatVisibleLimit || 50) < neededLimit) {
+          window.chatVisibleLimit = neededLimit;
+          renderAll();
+        }
+        requestAnimationFrame(() => {
+          const row = document.querySelector(`.swipe-msg-row[data-swipe-msg-id="${CSS.escape(msgId)}"]`);
+          if (!row) return;
+          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          haptic(10);
+          row.classList.add('ring-2', 'ring-indigo-400', 'bg-indigo-400/20', 'rounded-2xl');
+          setTimeout(() => row.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-400/20', 'rounded-2xl'), 1500);
+        });
+      }
+
+
+      document.addEventListener('input', (e) => {
+        if (e.target && e.target.id === 'arcadeChatInput') {
+          window._arcadeChatDraft = e.target.value || '';
+        }
+      });
+
+      function sendArcadeChatMsg(txt) {
+        const clean = String(txt || '').trim();
+        if (!clean) return;
+        window._arcadeChatDraft = '';
+        const g = ensureGamesState();
+        if (!Array.isArray(g.chat)) g.chat = [];
+        g.chat.push({ id: uid(), sender: currentUser, text: clean, ts: Date.now() });
+        if (g.chat.length > 40) g.chat = g.chat.slice(-40);
+        haptic(10);
+        saveState(false, 'games');
+        renderAll({ force: true });
+        requestAnimationFrame(() => {
+          const feed = document.getElementById('arcadeChatFeed');
+          if (feed) feed.scrollTop = feed.scrollHeight;
+        });
+      }
+
+      document.addEventListener('submit', (e) => {
+        if (e.target && e.target.id === 'arcadeChatForm') {
+          e.preventDefault();
+          const inp = document.getElementById('arcadeChatInput');
+          if (!inp || !inp.value.trim()) return;
+          sendArcadeChatMsg(inp.value);
+        }
+      });
+
       function haptic(ms = 10) {
         try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
       }
@@ -10046,6 +10163,7 @@
       });
 
       document.addEventListener('visibilitychange', () => {
+        if (typeof sendMyPresence === 'function' && isUnlocked) sendMyPresence(!document.hidden);
         if (document.hidden && localStorage.getItem('dm_privacy_blur') === '1') {
           document.getElementById('privacyBlurOverlay')?.classList.remove('hidden');
         }
@@ -10070,7 +10188,7 @@
           });
           haptic(12);
           saveState(false, 'checklist');
-          renderAll();
+          renderAll({ force: true });
           showToast('Added to checklist ✅', 'success');
         }
       });
