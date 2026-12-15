@@ -57,7 +57,8 @@
     .wa-tick-sending { color: rgba(255,255,255,0.7); letter-spacing: 0; font-size: 10px; }
     .wa-tick-sent { color: rgba(255,255,255,0.72); }
     .wa-tick-delivered { color: rgba(255,255,255,0.92); }
-    .wa-tick-read { color: #38BDF8; text-shadow: 0 0 6px rgba(56, 189, 248, 0.55); }
+    .wa-tick-read { color: #38BDF8; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45); }
+    .bubble-theme-ocean .wa-tick-read, .bubble-theme-teal .wa-tick-read { background: rgba(255,255,255,0.92); color: #0284C7; padding: 1px 4px; border-radius: 6px; text-shadow: none; }
 
     :root {
       --glass-alpha: 0.22;
@@ -286,19 +287,19 @@
 
     /* Smooth GPU-Composited Directional Tab Sliding Animations */
     @keyframes tabSlideInRight {
-      0% { opacity: 0.12; transform: translate3d(38%, 0, 0) scale(0.985); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      0% { opacity: 0.18; transform: translate3d(24%, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     @keyframes tabSlideInLeft {
-      0% { opacity: 0.12; transform: translate3d(-38%, 0, 0) scale(0.985); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      0% { opacity: 0.18; transform: translate3d(-24%, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     .tab-slide-left {
-      animation: tabSlideInRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: tabSlideInRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
       will-change: transform, opacity;
     }
     .tab-slide-right {
-      animation: tabSlideInLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: tabSlideInLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
       will-change: transform, opacity;
     }
     .tab-slide-left .animate-in,
@@ -2976,6 +2977,23 @@
       }
 
       let receiptPushTimer = null;
+      let chatReceiptPollTimer = null;
+      async function fetchReadReceiptsOnce() {
+        const base = getRoomBaseUrl();
+        if (!base || !isUnlocked) return;
+        try {
+          const res = await fetchWithTimeout(`${base}/readReceipts.json`, {}, 10000);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && mergeRemoteReadReceipts(data, '/')) {
+            if (currentTab === 'chat') {
+              const box = document.getElementById('chatMessagesBox');
+              if (box) preserveChatScrollTop = box.scrollTop;
+              renderAll();
+            }
+          }
+        } catch (e) {}
+      }
       function mergeRemoteReadReceipts(data, path = '/') {
         if (!data) return false;
         const receipts = ensureReadReceipts();
@@ -3337,6 +3355,7 @@
         if (liveCallStream) { try { liveCallStream.close(); } catch (e) {} liveCallStream = null; }
         if (liveArcadeChatStream) { try { liveArcadeChatStream.close(); } catch (e) {} liveArcadeChatStream = null; }
         if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
+        if (chatReceiptPollTimer) { clearInterval(chatReceiptPollTimer); chatReceiptPollTimer = null; }
       }
 
       async function sendMyPresence(isOnline = true, typingTs = null) {
@@ -3565,12 +3584,18 @@
           sendMyPresence(true);
           if (currentTab === 'chat' && isUnlocked) updateMyReadReceipt(true, true);
           fetchPartnerPresenceOnce();
+          fetchReadReceiptsOnce();
           presenceHeartbeatTimer = setInterval(() => {
             if (!document.hidden && isUnlocked) {
               sendMyPresence(true);
               if (currentTab === 'chat') fetchPartnerPresenceOnce();
             }
           }, 25000);
+          chatReceiptPollTimer = setInterval(() => {
+            if (!document.hidden && isUnlocked && currentTab === 'chat') {
+              fetchReadReceiptsOnce();
+            }
+          }, 4500);
         } catch (e) {}
       }
 
@@ -7046,9 +7071,27 @@
       let pendingTabSlideDir = '';
 
       function switchTab(nextTab) {
-        if (!nextTab || nextTab === currentTab) return;
+        if (!nextTab) return;
+        if (nextTab === currentTab) {
+          if (currentTab !== 'chat') {
+            document.documentElement.classList.remove('chat-lock');
+            document.body.classList.remove('chat-fullscreen', 'kb-open');
+          }
+          return;
+        }
+        try {
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+          }
+        } catch (e) {}
         if (nextTab !== 'home') ensureBackGuard(true);
-        if (nextTab === 'chat' && typeof fetchPartnerPresenceOnce === 'function') fetchPartnerPresenceOnce();
+        if (nextTab === 'chat') {
+          if (typeof fetchPartnerPresenceOnce === 'function') fetchPartnerPresenceOnce();
+          if (typeof fetchReadReceiptsOnce === 'function') fetchReadReceiptsOnce();
+        } else {
+          document.documentElement.classList.remove('chat-lock');
+          document.body.classList.remove('chat-fullscreen', 'kb-open');
+        }
         const prevIdx = TAB_SLIDE_ORDER.indexOf(currentTab);
         const nextIdx = TAB_SLIDE_ORDER.indexOf(nextTab);
         if (prevIdx >= 0 && nextIdx >= 0) {
@@ -7057,7 +7100,7 @@
           pendingTabSlideDir = 'left';
         }
         currentTab = nextTab;
-        renderAll();
+        renderAll({ force: true });
         if (currentTab !== 'chat') {
           try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
         }
@@ -7149,11 +7192,12 @@
 
       const tabScrollTop = {};
       let lastRenderedNonChatTab = currentTab;
+      let lastRenderedTab = currentTab;
       function renderAll(opts = {}) {
-        // Preserve active input focus & typed text during any background/non-forced re-render
+        // Preserve active input focus & typed text during background re-renders on the SAME tab (never block tab switches!)
         const activeEl = document.activeElement;
         const mainEl = document.getElementById('mainContent');
-        if ((!opts || !opts.force) && currentTab !== 'chat' && activeEl && mainEl && mainEl.contains(activeEl) && (/^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName) || activeEl.isContentEditable)) {
+        if ((!opts || !opts.force) && currentTab === lastRenderedTab && currentTab !== 'chat' && activeEl && mainEl && mainEl.contains(activeEl) && (/^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName) || activeEl.isContentEditable)) {
           if (currentTab === 'games') {
             const feed = document.getElementById('arcadeChatFeed');
             if (feed) {
@@ -7175,21 +7219,31 @@
           window._lastPresInChat = inChatNow;
           if (typeof sendMyPresence === 'function' && isUnlocked) sendMyPresence(true);
         }
+        lastRenderedTab = currentTab;
         document.documentElement.classList.toggle('chat-lock', currentTab === 'chat');
         document.body.classList.toggle('chat-fullscreen', currentTab === 'chat');
         if (currentTab === 'chat') { window.scrollTo(0, 0); syncChatViewportBox(); }
         requestAnimationFrame(updateMobNavSlider);
         const main = document.getElementById('mainContent');
-        if (main && pendingTabSlideDir) {
-          const dirClass = pendingTabSlideDir === 'left' ? 'tab-slide-left' : 'tab-slide-right';
-          pendingTabSlideDir = '';
+        const slideDirToRun = pendingTabSlideDir;
+        pendingTabSlideDir = '';
+        const runSmoothTabSlide = () => {
+          if (!main || !slideDirToRun) return;
+          const dirClass = slideDirToRun === 'left' ? 'tab-slide-left' : 'tab-slide-right';
           main.classList.remove('tab-slide-left', 'tab-slide-right');
-          void main.offsetWidth;
-          main.classList.add(dirClass);
-          main.addEventListener('animationend', () => {
-            main.classList.remove('tab-slide-left', 'tab-slide-right');
-          }, { once: true });
-        }
+          main.style.opacity = '0.18';
+          main.style.transform = slideDirToRun === 'left' ? 'translate3d(24%, 0, 0)' : 'translate3d(-24%, 0, 0)';
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              main.style.opacity = '';
+              main.style.transform = '';
+              main.classList.add(dirClass);
+              main.addEventListener('animationend', () => {
+                main.classList.remove('tab-slide-left', 'tab-slide-right');
+              }, { once: true });
+            });
+          });
+        };
 
         // WhatsApp-style ultra-fast in-place chat patching: NEVER destroy #chatInput or re-render hidden chrome!
         if (currentTab === 'chat') {
@@ -7333,6 +7387,7 @@
               }, 160);
             });
           }
+          runSmoothTabSlide();
           return;
         }
 
@@ -7368,6 +7423,7 @@
         }
 
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons({ root: main });
+        runSmoothTabSlide();
       }
 
       function handleSendChat(e) {
