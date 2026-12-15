@@ -20,7 +20,7 @@
 
     })();
   </script>
-  <script defer src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
 
@@ -716,16 +716,16 @@
   <div class="flex-1 flex flex-col min-w-0 min-h-screen pb-24 md:pb-4">
 
     <!-- Floating Liquid Glass Header (Android-first spacious layout) -->
-    <header id="appHeader" class="sticky top-2 md:top-3 z-30 mx-2.5 md:mx-3 mt-2 md:mt-3 glass-card rounded-2xl px-3.5 py-2.5 space-y-2 md:space-y-0">
+    <header id="appHeader" class="sticky top-2 md:top-3 z-30 mx-2 md:mx-3 mt-2 md:mt-3 glass-card rounded-2xl px-2.5 sm:px-3.5 py-2 space-y-2 md:space-y-0 overflow-hidden">
       <div class="flex items-center justify-between gap-2">
         <!-- Brand & Page Title (never squished on mobile) -->
-        <div class="flex items-center gap-2.5 shrink-0 md:hidden">
-          <div class="w-9 h-9 rounded-xl glass-btn-primary flex items-center justify-center font-extrabold text-sm tracking-tight shrink-0">
+        <div class="flex items-center gap-1.5 min-w-0 shrink md:hidden">
+          <div class="w-8 h-8 rounded-xl glass-btn-primary flex items-center justify-center font-extrabold text-xs tracking-tight shrink-0">
             DM
           </div>
-          <div>
-            <div class="font-extrabold text-slate-900 text-base leading-tight">DM</div>
-            <div id="mobileHeaderSubtitle" class="text-xs font-semibold text-slate-500 leading-tight">Dashboard</div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-slate-900 text-sm leading-tight">DM</div>
+            <div id="mobileHeaderSubtitle" class="text-[11px] font-semibold text-slate-500 leading-tight truncate">Dashboard</div>
           </div>
         </div>
 
@@ -738,8 +738,8 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <!-- Mobile Profile Switcher -->
           <div class="flex md:hidden items-center glass-inset p-0.5 rounded-xl min-w-0">
-            <button id="mobSwitchA" data-switch-user="A" class="px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all max-w-[58px] truncate"></button>
-            <button id="mobSwitchB" data-switch-user="B" class="px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all max-w-[58px] truncate"></button>
+            <button id="mobSwitchA" data-switch-user="A" class="px-1.5 py-1.5 rounded-lg text-[11px] font-bold transition-all max-w-[50px] truncate"></button>
+            <button id="mobSwitchB" data-switch-user="B" class="px-1.5 py-1.5 rounded-lg text-[11px] font-bold transition-all max-w-[50px] truncate"></button>
           </div>
 
           <!-- Desktop-only Glass button in top row -->
@@ -749,14 +749,14 @@
           </button>
 
           <!-- Sync & Settings -->
-          <button data-open-modal="settingsModal" class="flex items-center gap-1.5 px-2.5 py-2 md:py-1.5 rounded-xl glass-pill text-slate-700 text-xs font-bold hover:bg-white/80 transition-colors" title="Sync & Security">
-            <span id="topSyncDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <button data-open-modal="settingsModal" class="flex items-center gap-1 px-2 py-1.5 rounded-xl glass-pill text-slate-700 text-xs font-bold hover:bg-white/80 transition-colors shrink-0" title="Sync & Security">
+            <span id="topSyncDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
             <span id="topSyncLabel" class="hidden sm:inline">Local</span>
             <i data-lucide="settings" class="w-4 h-4 text-slate-600"></i>
           </button>
 
           <!-- Lock App -->
-          <button data-action="lock-app" class="p-2 md:p-1.5 rounded-xl glass-pill text-slate-600 hover:text-indigo-600 transition-colors" title="Lock App">
+          <button data-action="lock-app" class="p-1.5 rounded-xl glass-pill text-slate-600 hover:text-indigo-600 transition-colors shrink-0" title="Lock App">
             <i data-lucide="lock" class="w-4 h-4"></i>
           </button>
 
@@ -9213,27 +9213,7 @@
         });
       }
 
-      // Boot: restore active session on refresh, or detect Pair Link / New Device
-      const savedSession = loadSessionState();
-      const hashPair = parsePairCodeString(window.location.hash || '');
-      const isNewDevice = !syncConfig.room && !localStorage.getItem(SETUP_SKIP_KEY) && !savedSession;
-      if (hashPair) {
-        renderAll();
-        renderAuthOverlay('setup');
-        document.getElementById('setupRoomCode').value = hashPair.room;
-        document.getElementById('setupFirebaseUrl').value = hashPair.url;
-        connectFromPreLogin(hashPair.url, hashPair.room);
-      } else if (savedSession) {
-        unlockApp(savedSession.user, true);
-        startSyncLoop();
-      } else if (isNewDevice) {
-        renderAll();
-        renderAuthOverlay('setup');
-      } else {
-        renderAll();
-        renderAuthOverlay('login');
-        startSyncLoop();
-      }
+      // (Boot runs at end of IIFE after all modules initialize)
       // ============================================================
       // DIRECT IN-APP WEBRTC AUDIO & VIDEO CALLING (P2P via Firebase)
       // ============================================================
@@ -10466,6 +10446,28 @@
         }, { passive: true });
       })();
 
+
+      // Boot: restore active session on refresh, or detect Pair Link / New Device
+      const savedSession = loadSessionState();
+      const hashPair = parsePairCodeString(window.location.hash || '');
+      const isNewDevice = !syncConfig.room && !localStorage.getItem(SETUP_SKIP_KEY) && !savedSession;
+      if (hashPair) {
+        renderAll();
+        renderAuthOverlay('setup');
+        document.getElementById('setupRoomCode').value = hashPair.room;
+        document.getElementById('setupFirebaseUrl').value = hashPair.url;
+        connectFromPreLogin(hashPair.url, hashPair.room);
+      } else if (savedSession) {
+        unlockApp(savedSession.user, true);
+        startSyncLoop();
+      } else if (isNewDevice) {
+        renderAll();
+        renderAuthOverlay('setup');
+      } else {
+        renderAll();
+        renderAuthOverlay('login');
+        startSyncLoop();
+      }
     })();
   </script>
 </body>
