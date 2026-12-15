@@ -501,6 +501,29 @@
       backdrop-filter: blur(26px) saturate(120%);
       -webkit-backdrop-filter: blur(26px) saturate(120%);
     }
+
+    .bubble-theme-violet { background: linear-gradient(135deg, #6366f1, #7c3aed, #9333ea); color: #fff; box-shadow: 0 6px 18px rgba(99,102,241,0.28); }
+    .bubble-theme-rose { background: linear-gradient(135deg, #f43f5e, #ec4899, #d946ef); color: #fff; box-shadow: 0 6px 18px rgba(244,63,94,0.28); }
+    .bubble-theme-teal { background: linear-gradient(135deg, #14b8a6, #10b981, #06b6d4); color: #fff; box-shadow: 0 6px 18px rgba(20,184,166,0.28); }
+    .bubble-theme-ocean { background: linear-gradient(135deg, #0ea5e9, #3b82f6, #4f46e5); color: #fff; box-shadow: 0 6px 18px rgba(14,165,233,0.28); }
+    @keyframes rtcFloatUp {
+      0% { transform: translateY(0) scale(0.7) rotate(-8deg); opacity: 0; }
+      15% { opacity: 1; transform: translateY(-40px) scale(1.15) rotate(6deg); }
+      80% { opacity: 0.95; }
+      100% { transform: translateY(-68vh) scale(1.35) rotate(-10deg); opacity: 0; }
+    }
+    .rtc-float-emoji {
+      position: absolute;
+      bottom: 110px;
+      font-size: 2.35rem;
+      pointer-events: none;
+      animation: rtcFloatUp 2.3s cubic-bezier(.2,.8,.3,1) forwards;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.35));
+    }
+    .rtc-fx-warm { filter: sepia(0.28) saturate(1.35) brightness(1.06); }
+    .rtc-fx-bw { filter: grayscale(1) contrast(1.15); }
+    .rtc-fx-dreamy { filter: brightness(1.1) saturate(1.2) contrast(0.95) drop-shadow(0 0 8px rgba(244,114,182,0.45)); }
+    .rtc-fx-rose { filter: hue-rotate(-14deg) saturate(1.35) brightness(1.05); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row overflow-x-hidden">
@@ -873,6 +896,9 @@
     <!-- Local Video PiP Preview -->
     <video id="rtcLocalVideo" autoplay playsinline muted class="hidden absolute top-20 right-3.5 z-20 w-28 h-40 sm:w-36 sm:h-52 rounded-2xl object-cover border-2 border-white/40 shadow-2xl bg-slate-900" style="transform: scaleX(-1);"></video>
 
+    <!-- Live Floating Emoji & Effects Layer -->
+    <div id="rtcFxLayer" class="absolute inset-0 z-10 pointer-events-none overflow-hidden"></div>
+
     <!-- Bottom Controls -->
     <div class="relative z-20 px-5 pb-8 pt-6 bg-gradient-to-t from-black/80 via-black/45 to-transparent">
       <!-- Incoming Ring Controls -->
@@ -887,12 +913,32 @@
         </button>
       </div>
 
+      <!-- Video Call Emojis & Effects Tray -->
+      <div id="rtcFxTray" class="hidden mb-4 p-3 rounded-3xl bg-black/65 backdrop-blur-md border border-white/20 space-y-2.5 max-w-sm mx-auto">
+        <div class="flex items-center justify-around gap-1">
+          <button type="button" data-action="rtc-send-emoji" data-emoji="❤️" class="text-2xl p-1.5 rounded-2xl hover:bg-white/15 active:scale-125 transition-transform">❤️</button>
+          <button type="button" data-action="rtc-send-emoji" data-emoji="😂" class="text-2xl p-1.5 rounded-2xl hover:bg-white/15 active:scale-125 transition-transform">😂</button>
+          <button type="button" data-action="rtc-send-emoji" data-emoji="😘" class="text-2xl p-1.5 rounded-2xl hover:bg-white/15 active:scale-125 transition-transform">😘</button>
+          <button type="button" data-action="rtc-send-emoji" data-emoji="🔥" class="text-2xl p-1.5 rounded-2xl hover:bg-white/15 active:scale-125 transition-transform">🔥</button>
+          <button type="button" data-action="rtc-send-emoji" data-emoji="👏" class="text-2xl p-1.5 rounded-2xl hover:bg-white/15 active:scale-125 transition-transform">👏</button>
+          <button type="button" data-action="rtc-send-emoji" data-emoji="✨" class="text-2xl p-1.5 rounded-2xl hover:bg-white/15 active:scale-125 transition-transform">✨</button>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-white/15">
+          <button type="button" data-action="rtc-set-filter" data-filter="none" class="px-2.5 py-1 rounded-xl bg-white/15 text-[11px] font-bold text-white shrink-0">Normal</button>
+          <button type="button" data-action="rtc-set-filter" data-filter="warm" class="px-2.5 py-1 rounded-xl bg-amber-500/30 text-[11px] font-bold text-amber-100 shrink-0">Warm</button>
+          <button type="button" data-action="rtc-set-filter" data-filter="bw" class="px-2.5 py-1 rounded-xl bg-slate-500/40 text-[11px] font-bold text-slate-100 shrink-0">B&amp;W</button>
+          <button type="button" data-action="rtc-set-filter" data-filter="dreamy" class="px-2.5 py-1 rounded-xl bg-pink-500/30 text-[11px] font-bold text-pink-100 shrink-0">Dreamy</button>
+          <button type="button" data-action="rtc-set-filter" data-filter="rose" class="px-2.5 py-1 rounded-xl bg-rose-500/30 text-[11px] font-bold text-rose-100 shrink-0">Rose</button>
+        </div>
+      </div>
+
       <!-- Active / Outgoing Controls -->
-      <div id="rtcActiveControls" class="flex items-center justify-center gap-4 sm:gap-6">
-        <button type="button" id="rtcMuteBtn" data-action="rtc-toggle-mute" class="w-13 h-13 p-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Mute / Unmute">🎙️</button>
-        <button type="button" id="rtcCamBtn" data-action="rtc-toggle-cam" class="w-13 h-13 p-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Camera On / Off">📷</button>
-        <button type="button" id="rtcFlipBtn" data-action="rtc-flip-cam" class="w-13 h-13 p-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Flip Camera">🔄</button>
-        <button type="button" data-action="rtc-hangup" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-2xl shadow-xl active:scale-95" title="End Call">📵</button>
+      <div id="rtcActiveControls" class="flex items-center justify-center gap-3 sm:gap-5">
+        <button type="button" id="rtcMuteBtn" data-action="rtc-toggle-mute" class="w-12 h-12 sm:w-13 sm:h-13 p-3 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Mute / Unmute">🎙️</button>
+        <button type="button" id="rtcCamBtn" data-action="rtc-toggle-cam" class="w-12 h-12 sm:w-13 sm:h-13 p-3 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Camera On / Off">📷</button>
+        <button type="button" id="rtcFlipBtn" data-action="rtc-flip-cam" class="w-12 h-12 sm:w-13 sm:h-13 p-3 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Flip Camera">🔄</button>
+        <button type="button" id="rtcFxBtn" data-action="rtc-toggle-fx" class="w-12 h-12 sm:w-13 sm:h-13 p-3 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Emojis &amp; Effects">✨</button>
+        <button type="button" data-action="rtc-hangup" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-2xl shadow-xl active:scale-95" title="End Call">📵</button>
       </div>
     </div>
   </div>
@@ -4435,7 +4481,7 @@
           } else if (m.type === 'audio') {
             const durText = formatAudioDur(m.durationSec || 0);
             bodyHtml = `
-              <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer min-w-[215px] max-w-[270px] ${radiusClass} px-3 py-2.5 ${isMe ? 'glass-btn-primary' : 'chat-bubble-recv text-slate-800'} space-y-1.5">
+              <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer min-w-[215px] max-w-[270px] ${radiusClass} px-3 py-2.5 ${isMe ? getBubbleThemeClass() : 'chat-bubble-recv text-slate-800'} space-y-1.5">
                 ${!groupedWithPrev && !isMe ? `<div class="text-[10px] font-bold text-indigo-500">${escapeHtml(getName(m.sender))}</div>` : ''}
                 ${replyQuoteHtml}
                 <div class="flex items-center gap-2.5">
@@ -4465,7 +4511,7 @@
               `;
             } else if (m.viewOnce) {
               bodyHtml = `
-                <button type="button" data-action="open-media" data-id="${m.id}" class="chat-bubble max-w-[250px] text-left rounded-3xl px-4 py-3 ${isMe ? 'glass-btn-primary' : 'glass-btn-mint'} shadow-sm flex items-center gap-3">
+                <button type="button" data-action="open-media" data-id="${m.id}" class="chat-bubble max-w-[250px] text-left rounded-3xl px-4 py-3 ${isMe ? getBubbleThemeClass() : 'glass-btn-mint'} shadow-sm flex items-center gap-3">
                   <span class="w-8 h-8 rounded-full bg-white/25 flex items-center justify-center text-sm font-extrabold shrink-0">1️⃣</span>
                   <div class="min-w-0">
                     <div class="text-xs font-extrabold">${m.type === 'video' ? 'View Once Video' : 'View Once Photo'}</div>
@@ -4478,7 +4524,7 @@
                 ? `<video src="${m.mediaData}" controls playsinline class="w-full max-h-60 rounded-2xl bg-black/80"></video>`
                 : `<img src="${m.mediaData}" alt="Photo" data-action="open-media" data-id="${m.id}" class="chat-media-img w-full max-h-64 object-cover rounded-2xl cursor-pointer" />`;
               bodyHtml = `
-                <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer max-w-[260px] sm:max-w-[300px] ${radiusClass} p-2 ${isMe ? 'glass-btn-primary' : 'chat-bubble-recv text-slate-800'} space-y-1.5">
+                <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer max-w-[260px] sm:max-w-[300px] ${radiusClass} p-2 ${isMe ? getBubbleThemeClass() : 'chat-bubble-recv text-slate-800'} space-y-1.5">
                   ${replyQuoteHtml}
                   ${mediaEl}
                   ${m.text ? `<p class="px-2 text-xs whitespace-pre-wrap break-words">${linkifyMessageText(m.text, isMe)}</p>` : ''}
@@ -4488,7 +4534,7 @@
             }
           } else {
             bodyHtml = `
-              <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer max-w-[84%] sm:max-w-[72%] ${radiusClass} px-3.5 py-2.5 text-[14.5px] leading-relaxed ${isMe ? 'glass-btn-primary' : 'chat-bubble-recv text-slate-800'}">
+              <div data-action="toggle-msg-menu" data-id="${m.id}" class="chat-bubble cursor-pointer max-w-[84%] sm:max-w-[72%] ${radiusClass} px-3.5 py-2.5 text-[14.5px] leading-relaxed ${isMe ? getBubbleThemeClass() : 'chat-bubble-recv text-slate-800'}">
                 ${!groupedWithPrev && !isMe ? `<div class="text-[10px] font-bold mb-0.5 text-indigo-500">${escapeHtml(getName(m.sender))}</div>` : ''}
                 ${replyQuoteHtml}
                 ${renderLinkPreviewCardHtml(m.text, isMe)}
@@ -6096,10 +6142,10 @@
       ];
 
       const BUBBLE_THEMES = [
-        { id: 'violet', label: 'Indigo Violet', cls: 'bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600' },
-        { id: 'rose', label: 'Blush Rose', cls: 'bg-gradient-to-br from-rose-500 via-pink-500 to-fuchsia-600' },
-        { id: 'teal', label: 'Emerald Mint', cls: 'bg-gradient-to-br from-teal-500 via-emerald-500 to-cyan-600' },
-        { id: 'ocean', label: 'Ocean Blue', cls: 'bg-gradient-to-br from-sky-500 via-blue-500 to-indigo-600' }
+        { id: 'violet', label: 'Indigo Violet', cls: 'bubble-theme-violet' },
+        { id: 'rose', label: 'Blush Rose', cls: 'bubble-theme-rose' },
+        { id: 'teal', label: 'Emerald Mint', cls: 'bubble-theme-teal' },
+        { id: 'ocean', label: 'Ocean Blue', cls: 'bubble-theme-ocean' }
       ];
 
       function loadChatTheme() {
@@ -7094,6 +7140,7 @@
             }
 
             if (!opts.auxOnly) {
+              existingBox.setAttribute('style', getChatWallpaperStyle());
               existingBox.innerHTML = renderChatMessagesInnerHtml();
             }
 
@@ -8099,6 +8146,20 @@
           declineOrEndRtcCall(false);
         } else if (action === 'rtc-hangup') {
           declineOrEndRtcCall(true);
+        } else if (action === 'rtc-toggle-fx') {
+          const tray = document.getElementById('rtcFxTray');
+          if (tray) tray.classList.toggle('hidden');
+          haptic(10);
+        } else if (action === 'rtc-send-emoji') {
+          const em = actionBtn.dataset.emoji || '❤️';
+          spawnRtcEmojiBurst(em);
+          haptic(12);
+          sendRtcFxSignal({ emoji: em });
+        } else if (action === 'rtc-set-filter') {
+          const flt = actionBtn.dataset.filter || 'none';
+          applyRtcVideoFilter('local', flt);
+          haptic(10);
+          sendRtcFxSignal({ filter: flt });
         } else if (action === 'rtc-toggle-mute') {
           toggleRtcMute();
         } else if (action === 'rtc-toggle-cam') {
@@ -9649,7 +9710,47 @@
         }
       }
 
+
+      let lastRtcFxTs = 0;
+      function spawnRtcEmojiBurst(emoji) {
+        const layer = document.getElementById('rtcFxLayer');
+        if (!layer) return;
+        for (let i = 0; i < 6; i++) {
+          setTimeout(() => {
+            const el = document.createElement('div');
+            el.className = 'rtc-float-emoji';
+            el.textContent = emoji;
+            el.style.left = (15 + Math.random() * 70).toFixed(1) + '%';
+            el.style.animationDuration = (1.8 + Math.random() * 0.9).toFixed(2) + 's';
+            layer.appendChild(el);
+            setTimeout(() => el.remove(), 2900);
+          }, i * 110);
+        }
+      }
+      function applyRtcVideoFilter(target, flt) {
+        const el = document.getElementById(target === 'remote' ? 'rtcRemoteVideo' : 'rtcLocalVideo');
+        if (!el) return;
+        el.classList.remove('rtc-fx-warm', 'rtc-fx-bw', 'rtc-fx-dreamy', 'rtc-fx-rose');
+        if (flt && flt !== 'none') el.classList.add('rtc-fx-' + flt);
+      }
+      function sendRtcFxSignal(payload) {
+        const base = getRoomBaseUrl();
+        if (!base) return;
+        const fxObj = Object.assign({ from: currentUser, ts: Date.now() }, payload);
+        fetchWithTimeout(`${base}/rtcCall/fx.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(fxObj)
+        }, 4000).catch(() => {});
+      }
+
       async function handleRtcSignalEvent(path, data) {
+        if (path === '/fx' && data && data.from !== currentUser && data.ts && data.ts > lastRtcFxTs) {
+          lastRtcFxTs = data.ts;
+          if (data.emoji) spawnRtcEmojiBurst(data.emoji);
+          if (data.filter !== undefined) applyRtcVideoFilter('remote', data.filter);
+          return;
+        }
         if (!data || !isUnlocked) return;
         // Full snapshot on initial connect or PUT at /
         if (path === '/' && typeof data === 'object') {
