@@ -720,6 +720,66 @@
   </nav>
 
   <!-- Toast Container -->
+
+  <!-- Full-Screen Direct In-App WebRTC Audio & Video Call Overlay -->
+  <div id="directCallOverlay" class="hidden fixed inset-0 z-[90] bg-slate-950 text-white flex flex-col justify-between overflow-hidden select-none">
+    <!-- Remote Video Layer -->
+    <video id="rtcRemoteVideo" autoplay playsinline class="hidden absolute inset-0 w-full h-full object-cover bg-slate-950"></video>
+    <audio id="rtcRemoteAudio" autoplay playsinline class="hidden"></audio>
+
+    <!-- Audio / Ringing Backdrop -->
+    <div id="rtcAudioBackdrop" class="absolute inset-0 bg-gradient-to-b from-indigo-950 via-slate-950 to-slate-950 flex flex-col items-center justify-center p-6 text-center">
+      <div class="relative mb-5">
+        <div id="rtcPulseRing" class="absolute -inset-4 rounded-full bg-indigo-500/25 animate-ping"></div>
+        <div id="rtcPeerAvatar" class="relative w-28 h-28 rounded-full bg-white/15 border-2 border-white/30 flex items-center justify-center text-5xl shadow-2xl">🌸</div>
+      </div>
+      <div id="rtcPeerName" class="text-2xl font-extrabold tracking-tight">Partner</div>
+      <div id="rtcCallStatusText" class="text-sm font-semibold text-indigo-200 mt-1.5">Calling...</div>
+      <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-teal-200">
+        <span>🔒 Direct P2P Encrypted</span>
+      </div>
+    </div>
+
+    <!-- Top Bar (Name + Timer over video) -->
+    <div class="relative z-20 px-4 pt-5 pb-3 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent">
+      <div class="min-w-0">
+        <div id="rtcTopName" class="font-extrabold text-base truncate">Partner</div>
+        <div class="flex items-center gap-2 text-xs text-slate-200">
+          <span id="rtcTopStatus">Connecting...</span>
+          <span>·</span>
+          <span id="rtcCallTimer" class="font-mono font-bold text-emerald-300">00:00</span>
+        </div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-extrabold text-teal-200 shrink-0">🔒 P2P</span>
+    </div>
+
+    <!-- Local Video PiP Preview -->
+    <video id="rtcLocalVideo" autoplay playsinline muted class="hidden absolute top-20 right-3.5 z-20 w-28 h-40 sm:w-36 sm:h-52 rounded-2xl object-cover border-2 border-white/40 shadow-2xl bg-slate-900" style="transform: scaleX(-1);"></video>
+
+    <!-- Bottom Controls -->
+    <div class="relative z-20 px-5 pb-8 pt-6 bg-gradient-to-t from-black/80 via-black/45 to-transparent">
+      <!-- Incoming Ring Controls -->
+      <div id="rtcIncomingControls" class="hidden flex items-center justify-center gap-10">
+        <button type="button" data-action="rtc-decline" class="flex flex-col items-center gap-1.5 active:scale-95">
+          <span class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center text-2xl shadow-xl">📵</span>
+          <span class="text-xs font-bold text-rose-200">Decline</span>
+        </button>
+        <button type="button" data-action="rtc-accept" class="flex flex-col items-center gap-1.5 active:scale-95">
+          <span class="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-600 flex items-center justify-center text-2xl shadow-xl animate-bounce">📞</span>
+          <span class="text-xs font-bold text-emerald-200">Accept</span>
+        </button>
+      </div>
+
+      <!-- Active / Outgoing Controls -->
+      <div id="rtcActiveControls" class="flex items-center justify-center gap-4 sm:gap-6">
+        <button type="button" id="rtcMuteBtn" data-action="rtc-toggle-mute" class="w-13 h-13 p-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Mute / Unmute">🎙️</button>
+        <button type="button" id="rtcCamBtn" data-action="rtc-toggle-cam" class="w-13 h-13 p-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Camera On / Off">📷</button>
+        <button type="button" id="rtcFlipBtn" data-action="rtc-flip-cam" class="w-13 h-13 p-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg active:scale-95" title="Flip Camera">🔄</button>
+        <button type="button" data-action="rtc-hangup" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-2xl shadow-xl active:scale-95" title="End Call">📵</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
   <!-- Incoming Message Pop-up Notification Container -->
   <div id="msgPopupContainer" class="fixed top-3 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none w-[calc(100%-1.5rem)] max-w-md"></div>
@@ -1550,6 +1610,40 @@
 
         <!-- Database Storage & Monthly Download Quota -->
         <div id="settingsUsageContainer" class="space-y-3"></div>
+
+        <hr class="border-white/70" />
+
+        <!-- Direct Audio/Video Call (WebRTC) Optional TURN Relay -->
+        <div class="space-y-2.5">
+          <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <span>Background Ringing &amp; Push (FCM)</span>
+            <span id="fcmTokenStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 normal-case">Checking...</span>
+          </h4>
+          <div class="glass-inset rounded-2xl p-3 space-y-2 text-xs">
+            <p class="text-[11px] text-slate-500">Lets DM ring for calls &amp; pop up messages even when the app is completely closed. Paste your free Cloudflare Worker URL &amp; secret once (syncs to both phones).</p>
+            <input id="settingPushRelayUrl" type="url" placeholder="https://dm-push.yourname.workers.dev" class="w-full px-3 py-2 rounded-xl glass-pill text-xs font-mono focus:outline-none" />
+            <input id="settingPushRelaySecret" type="password" placeholder="Shared Push Secret (matches PUSH_SECRET)" class="w-full px-3 py-2 rounded-xl glass-pill text-xs font-mono focus:outline-none" />
+            <div class="grid grid-cols-2 gap-2">
+              <button id="savePushRelayBtn" type="button" class="py-2 rounded-xl glass-pill text-indigo-700 text-xs font-extrabold">Save Push Relay</button>
+              <button id="testPushRelayBtn" type="button" class="py-2 rounded-xl glass-pill text-emerald-700 text-xs font-extrabold">Test Ring Push</button>
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-white/70" />
+
+        <div class="space-y-2.5">
+          <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Direct Calls (Optional TURN Relay)</h4>
+          <div class="glass-inset rounded-2xl p-3 space-y-2 text-xs">
+            <p class="text-[11px] text-slate-500">Calls connect directly P2P using free STUN servers. Only fill this if a strict mobile network blocks direct calls.</p>
+            <input id="settingTurnUrl" type="text" placeholder="turn:global.relay.metered.ca:80 (optional)" class="w-full px-3 py-2 rounded-xl glass-pill text-xs font-mono focus:outline-none" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="settingTurnUser" type="text" placeholder="Username" class="w-full px-3 py-2 rounded-xl glass-pill text-xs font-mono focus:outline-none" />
+              <input id="settingTurnPass" type="password" placeholder="Credential" class="w-full px-3 py-2 rounded-xl glass-pill text-xs font-mono focus:outline-none" />
+            </div>
+            <button id="saveTurnBtn" type="button" class="w-full py-2 rounded-xl glass-pill text-indigo-700 text-xs font-extrabold">Save Call Relay Settings</button>
+          </div>
+        </div>
 
         <hr class="border-white/70" />
 
@@ -2637,6 +2731,16 @@
           }, 6500);
           if (res.ok) {
             delete msg._sending;
+              try {
+                let preview = 'New message';
+                if (isE2eeActive()) preview = '🔒 New encrypted message';
+                else if (msg.type === 'voice') preview = '🎤 Voice message';
+                else if (msg.type === 'image') preview = msg.viewOnce ? '👁️ View once photo' : '📷 Photo';
+                else if (msg.type === 'sticker') preview = '✨ Sticker';
+                else if (msg.type === 'gif') preview = '🎞️ GIF';
+                else if (msg.text) preview = String(msg.text).slice(0, 90);
+                sendBackgroundPush('message', { title: getName(currentUser), body: preview });
+              } catch (e) {}
             syncConnected = true;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             updateSyncUI();
@@ -2869,6 +2973,7 @@
       let liveTsStream = null;
       let livePresenceStream = null;
       let liveReceiptStream = null;
+      let liveCallStream = null;
       let liveReconnectTimer = null;
       let presenceHeartbeatTimer = null;
       let typingRefreshTimer = null;
@@ -2882,6 +2987,7 @@
         if (liveTsStream) { try { liveTsStream.close(); } catch (e) {} liveTsStream = null; }
         if (livePresenceStream) { try { livePresenceStream.close(); } catch (e) {} livePresenceStream = null; }
         if (liveReceiptStream) { try { liveReceiptStream.close(); } catch (e) {} liveReceiptStream = null; }
+        if (liveCallStream) { try { liveCallStream.close(); } catch (e) {} liveCallStream = null; }
         if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
       }
 
@@ -3095,6 +3201,21 @@
             if (liveReceiptStream) { try { liveReceiptStream.close(); } catch (e) {} liveReceiptStream = null; }
           };
 
+          // Stream 5: Direct WebRTC Audio/Video Call Signaling (~200ms ring!)
+          liveCallStream = new EventSource(`${base}/rtcCall.json`);
+          const onCallSignalEvent = (ev) => {
+            if (!ev || !ev.data) return;
+            try {
+              const payload = JSON.parse(ev.data);
+              if (typeof handleRtcSignalEvent === 'function') handleRtcSignalEvent(payload.path || '/', payload.data);
+            } catch (e) {}
+          };
+          liveCallStream.addEventListener('put', onCallSignalEvent);
+          liveCallStream.addEventListener('patch', onCallSignalEvent);
+          liveCallStream.onerror = () => {
+            if (liveCallStream) { try { liveCallStream.close(); } catch (e) {} liveCallStream = null; }
+          };
+
           sendMyPresence(true);
           if (currentTab === 'chat' && isUnlocked) updateMyReadReceipt(true, true);
           presenceHeartbeatTimer = setInterval(() => {
@@ -3241,6 +3362,15 @@
         document.getElementById('authOverlay').classList.add('hidden');
         renderAll();
         sendMyPresence(true);
+        registerFcmToken(false);
+        try { if (window.DMAndroid && typeof window.DMAndroid.clearBgUnread === 'function') window.DMAndroid.clearBgUnread(); } catch (e) {}
+        if (window.__dmPendingAction === 'call' || window.__dmPendingAction === 'chat') {
+          const act = window.__dmPendingAction;
+          window.__dmPendingAction = null;
+          currentTab = 'chat';
+          renderAll({ forceBottom: true });
+          if (act === 'call') checkPendingIncomingCallOnce();
+        }
         if (!silentToast) showToast(`Signed in as ${getName(currentUser)}`, 'success');
       }
 
@@ -3869,15 +3999,12 @@
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0 relative">
-            ${state.activeCall ? `
-              <button data-action="end-video-call" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs">
-                <i data-lucide="phone-off" class="w-3.5 h-3.5"></i><span>End</span>
-              </button>
-            ` : `
-              <button data-open-modal="videoCallModal" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl glass-btn-mint text-xs font-extrabold">
-                <i data-lucide="video" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Call</span>
-              </button>
-            `}
+            <button type="button" data-action="start-direct-call" data-mode="audio" class="w-9 h-9 rounded-xl glass-pill text-emerald-700 hover:text-emerald-800 flex items-center justify-center shrink-0 active:scale-95" title="Direct Audio Call" aria-label="Audio Call">
+              <i data-lucide="phone" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-action="start-direct-call" data-mode="video" class="w-9 h-9 rounded-xl glass-btn-mint flex items-center justify-center shrink-0 active:scale-95" title="Direct Video Call" aria-label="Video Call">
+              <i data-lucide="video" class="w-4 h-4"></i>
+            </button>
             <button type="button" data-action="toggle-chat-more" class="w-9 h-9 rounded-xl glass-pill text-slate-700 hover:text-indigo-600 flex items-center justify-center shrink-0 active:scale-95" title="Chat options" aria-label="Chat options">
               <i data-lucide="more-vertical" class="w-4 h-4"></i>
             </button>
@@ -5550,6 +5677,19 @@
           document.getElementById('settingAnniversary').value = state.anniversary || '';
           document.getElementById('settingAutoLock').value = authConfig.autoLock || '0';
           document.getElementById('settingFirebaseUrl').value = syncConfig.url || '';
+          const tc = loadTurnConfig();
+          const pr = loadPushRelayConfig();
+          const prUrl = document.getElementById('settingPushRelayUrl');
+          const prSec = document.getElementById('settingPushRelaySecret');
+          if (prUrl) prUrl.value = pr.url || '';
+          if (prSec) prSec.value = pr.secret || '';
+          updateFcmStatusBadge();
+          const tUrl = document.getElementById('settingTurnUrl');
+          const tUsr = document.getElementById('settingTurnUser');
+          const tPwd = document.getElementById('settingTurnPass');
+          if (tUrl) tUrl.value = tc.url || '';
+          if (tUsr) tUsr.value = tc.user || '';
+          if (tPwd) tPwd.value = tc.pass || '';
           document.getElementById('settingRoomCode').value = syncConfig.room || '';
           updateSyncUI();
           renderSettingsUsage();
@@ -6052,6 +6192,20 @@
           const tName = getName(actionBtn.dataset.target);
           state.messages.push({ id: uid(), sender: currentUser, type: 'text', text: `👏 Proud of your progress today, ${tName}!`, timestamp: Date.now(), starred: false, reactions: {} });
           fireConfetti(); saveState(false, 'messages'); renderAll(); showToast(`Cheered ${tName}!`, 'success');
+                } else if (action === 'start-direct-call') {
+          startDirectRtcCall(actionBtn.dataset.mode || 'video');
+        } else if (action === 'rtc-accept') {
+          acceptIncomingRtcCall();
+        } else if (action === 'rtc-decline') {
+          declineOrEndRtcCall(false);
+        } else if (action === 'rtc-hangup') {
+          declineOrEndRtcCall(true);
+        } else if (action === 'rtc-toggle-mute') {
+          toggleRtcMute();
+        } else if (action === 'rtc-toggle-cam') {
+          toggleRtcCam();
+        } else if (action === 'rtc-flip-cam') {
+          flipRtcCamera();
         } else if (action === 'set-owner-filter') {
           const sc = actionBtn.dataset.scope, own = actionBtn.dataset.owner || 'All';
           if (sc === 'exam') examOwnerFilter = own;
@@ -6729,6 +6883,649 @@
         renderAuthOverlay('login');
         startSyncLoop();
       }
+      // ============================================================
+      // DIRECT IN-APP WEBRTC AUDIO & VIDEO CALLING (P2P via Firebase)
+      // ============================================================
+      const TURN_CONFIG_KEY = 'dm_turn_config_v1';
+      function loadTurnConfig() {
+        try { return JSON.parse(localStorage.getItem(TURN_CONFIG_KEY) || '{}') || {}; } catch (e) { return {}; }
+      }
+
+      // =========================================================================
+      // BACKGROUND PUSH & CALL RINGING ENGINE (Firebase Cloud Messaging v1)
+      // =========================================================================
+      const PUSH_RELAY_KEY = 'dm_fcm_relay_v1';
+      let myFcmToken = '';
+      let partnerFcmCache = { token: '', fetchedAt: 0 };
+
+      function loadPushRelayConfig() {
+        let local = {};
+        try { local = JSON.parse(localStorage.getItem(PUSH_RELAY_KEY) || '{}') || {}; } catch (e) {}
+        const synced = (state && state.meta && state.meta.pushRelay) ? state.meta.pushRelay : {};
+        return {
+          url: (local.url || synced.url || '').trim(),
+          secret: (local.secret || synced.secret || '').trim()
+        };
+      }
+
+      function updateFcmStatusBadge() {
+        const badge = document.getElementById('fcmTokenStatusBadge');
+        if (!badge) return;
+        let tok = myFcmToken;
+        if (!tok && window.DMAndroid && typeof window.DMAndroid.getFcmToken === 'function') {
+          try { tok = window.DMAndroid.getFcmToken() || ''; } catch (e) {}
+        }
+        if (tok) {
+          badge.textContent = 'FCM Ready ✓';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 normal-case';
+        } else if (window.DMAndroid) {
+          badge.textContent = 'Add google-services.json';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 normal-case';
+        } else {
+          badge.textContent = 'Android APK Only';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 normal-case';
+        }
+      }
+
+      async function registerFcmToken(forcePush = false) {
+        try {
+          if (!myFcmToken && window.DMAndroid && typeof window.DMAndroid.getFcmToken === 'function') {
+            myFcmToken = (window.DMAndroid.getFcmToken() || '').trim();
+          }
+        } catch (e) {}
+        updateFcmStatusBadge();
+        const base = getRoomBaseUrl();
+        if (!myFcmToken || !base || !currentUser) return;
+        const lastSavedKey = `dm_fcm_saved_${currentUser}`;
+        if (!forcePush && localStorage.getItem(lastSavedKey) === myFcmToken) return;
+        try {
+          const res = await fetchWithTimeout(`${base}/fcmTokens/${currentUser}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: myFcmToken, updatedAt: Date.now() })
+          }, 5000);
+          if (res.ok) localStorage.setItem(lastSavedKey, myFcmToken);
+        } catch (e) {}
+      }
+
+      window.__dmOnFcmToken = function(token) {
+        if (!token || typeof token !== 'string') return;
+        myFcmToken = token.trim();
+        updateFcmStatusBadge();
+        if (isUnlocked && currentUser) registerFcmToken(true);
+      };
+
+      window.__dmHandleNativeAction = function(act) {
+        if (!act) return;
+        if (!isUnlocked) {
+          window.__dmPendingAction = act;
+          return;
+        }
+        if (act === 'call' || act === 'chat') {
+          currentTab = 'chat';
+          renderAll({ forceBottom: true });
+          if (act === 'call') checkPendingIncomingCallOnce();
+        }
+      };
+
+      async function checkPendingIncomingCallOnce() {
+        const base = getRoomBaseUrl();
+        if (!base) return;
+        try {
+          const res = await fetchWithTimeout(`${base}/rtcCall.json`, {}, 5000);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && typeof handleRtcSignalEvent === 'function') {
+            handleRtcSignalEvent('/', data);
+          }
+        } catch (e) {}
+      }
+
+      async function getPartnerFcmToken(force = false) {
+        const base = getRoomBaseUrl();
+        if (!base) return '';
+        const now = Date.now();
+        if (!force && partnerFcmCache.token && (now - partnerFcmCache.fetchedAt) < 60000) {
+          return partnerFcmCache.token;
+        }
+        const partnerKey = getOtherUser();
+        try {
+          const res = await fetchWithTimeout(`${base}/fcmTokens/${partnerKey}.json`, {}, 4000);
+          if (!res.ok) return partnerFcmCache.token || '';
+          const data = await res.json();
+          if (data && data.token) {
+            partnerFcmCache = { token: String(data.token).trim(), fetchedAt: now };
+            return partnerFcmCache.token;
+          }
+        } catch (e) {}
+        return partnerFcmCache.token || '';
+      }
+
+      async function sendBackgroundPush(type, extra = {}, overrideToken = '') {
+        const relay = loadPushRelayConfig();
+        if (!relay.url) return false;
+        const targetToken = overrideToken || await getPartnerFcmToken(type === 'call');
+        if (!targetToken) return false;
+        try {
+          const res = await fetchWithTimeout(relay.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              secret: relay.secret,
+              token: targetToken,
+              type,
+              title: extra.title || getName(currentUser),
+              body: extra.body || '',
+              callMode: extra.callMode || '',
+              callId: extra.callId || ''
+            })
+          }, 6000);
+          return res.ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      const savePushRelayBtn = document.getElementById('savePushRelayBtn');
+      if (savePushRelayBtn) {
+        savePushRelayBtn.addEventListener('click', () => {
+          const cfg = {
+            url: (document.getElementById('settingPushRelayUrl')?.value || '').trim().replace(/\/+$/, ''),
+            secret: (document.getElementById('settingPushRelaySecret')?.value || '').trim()
+          };
+          try { localStorage.setItem(PUSH_RELAY_KEY, JSON.stringify(cfg)); } catch (e) {}
+          if (!state.meta) state.meta = {};
+          state.meta.pushRelay = cfg;
+          saveState(true, 'meta');
+          registerFcmToken(true);
+          showToast('Background push relay saved & synced!', 'success');
+        });
+      }
+
+      const testPushRelayBtn = document.getElementById('testPushRelayBtn');
+      if (testPushRelayBtn) {
+        testPushRelayBtn.addEventListener('click', async () => {
+          const relay = loadPushRelayConfig();
+          if (!relay.url) { showToast('Paste & save your Cloudflare Worker URL first', 'error'); return; }
+          await registerFcmToken(true);
+          const tok = myFcmToken || await getPartnerFcmToken(true);
+          if (!tok) { showToast('No FCM token found yet — install the FCM APK first', 'error'); return; }
+          showToast('Sending test background ring...', 'info');
+          const ok = await sendBackgroundPush('call', {
+            title: getName(currentUser) + ' (Test)',
+            body: 'Incoming Voice Call',
+            callMode: 'audio',
+            callId: 'test_' + Date.now()
+          }, tok);
+          showToast(ok ? 'Test ring sent! Check notifications.' : 'Push failed — verify Worker URL & Secret', ok ? 'success' : 'error');
+        });
+      }
+
+      const saveTurnBtn = document.getElementById('saveTurnBtn');
+      if (saveTurnBtn) {
+        saveTurnBtn.addEventListener('click', () => {
+          const cfg = {
+            url: (document.getElementById('settingTurnUrl')?.value || '').trim(),
+            user: (document.getElementById('settingTurnUser')?.value || '').trim(),
+            pass: (document.getElementById('settingTurnPass')?.value || '').trim()
+          };
+          try { localStorage.setItem(TURN_CONFIG_KEY, JSON.stringify(cfg)); } catch (e) {}
+          showToast('Call relay settings saved', 'success');
+        });
+      }
+
+      function getRtcIceServers() {
+        const servers = [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ];
+        const tc = loadTurnConfig();
+        if (tc.url) {
+          const entry = { urls: tc.url };
+          if (tc.user) entry.username = tc.user;
+          if (tc.pass) entry.credential = tc.pass;
+          servers.push(entry);
+        }
+        return servers;
+      }
+
+      let rtcPc = null;
+      let rtcLocalStream = null;
+      let rtcRemoteStream = null;
+      let rtcState = {
+        active: false,
+        callId: null,
+        role: null, // 'caller' | 'callee'
+        mode: 'video', // 'audio' | 'video'
+        peerKey: null,
+        connectedAt: 0,
+        muted: false,
+        camOff: false,
+        facingMode: 'user',
+        remoteOffer: null
+      };
+      let rtcAppliedIceKeys = new Set();
+      let rtcPendingRemoteIce = [];
+      let rtcTimerInterval = null;
+      let rtcRingInterval = null;
+
+      function startRingtone() {
+        stopRingtone();
+        const beep = () => {
+          playNotifSound('double');
+          if (navigator.vibrate) { try { navigator.vibrate([260, 140, 260]); } catch (e) {} }
+        };
+        beep();
+        rtcRingInterval = setInterval(beep, 2400);
+      }
+      function stopRingtone() {
+        if (rtcRingInterval) { clearInterval(rtcRingInterval); rtcRingInterval = null; }
+      }
+
+      function updateRtcOverlayUI(phase) {
+        const overlay = document.getElementById('directCallOverlay');
+        if (!overlay) return;
+        const peerKey = rtcState.peerKey || getPartnerKey();
+        const peerName = getName(peerKey);
+        const peerAvatar = (state.profiles && state.profiles[peerKey] && state.profiles[peerKey].avatar) || '💬';
+
+        document.getElementById('rtcPeerAvatar').textContent = peerAvatar;
+        document.getElementById('rtcPeerName').textContent = peerName;
+        document.getElementById('rtcTopName').textContent = peerName;
+
+        const isVideo = rtcState.mode === 'video';
+        const incCtrl = document.getElementById('rtcIncomingControls');
+        const actCtrl = document.getElementById('rtcActiveControls');
+        const camBtn = document.getElementById('rtcCamBtn');
+        const flipBtn = document.getElementById('rtcFlipBtn');
+        const muteBtn = document.getElementById('rtcMuteBtn');
+        const remoteVid = document.getElementById('rtcRemoteVideo');
+        const localVid = document.getElementById('rtcLocalVideo');
+        const audioBg = document.getElementById('rtcAudioBackdrop');
+        const statusEl = document.getElementById('rtcCallStatusText');
+        const topStatusEl = document.getElementById('rtcTopStatus');
+
+        if (phase === 'hidden') {
+          overlay.classList.add('hidden');
+          return;
+        }
+        overlay.classList.remove('hidden');
+
+        if (phase === 'incoming') {
+          incCtrl.classList.remove('hidden');
+          actCtrl.classList.add('hidden');
+          remoteVid.classList.add('hidden');
+          localVid.classList.add('hidden');
+          audioBg.classList.remove('hidden');
+          statusEl.textContent = isVideo ? 'Incoming Video Call...' : 'Incoming Audio Call...';
+          topStatusEl.textContent = 'Ringing...';
+        } else {
+          incCtrl.classList.add('hidden');
+          actCtrl.classList.remove('hidden');
+          if (camBtn) camBtn.classList.toggle('hidden', !isVideo);
+          if (flipBtn) flipBtn.classList.toggle('hidden', !isVideo);
+          if (muteBtn) {
+            muteBtn.textContent = rtcState.muted ? '🔇' : '🎙️';
+            muteBtn.className = `w-13 h-13 p-3.5 rounded-full ${rtcState.muted ? 'bg-rose-600' : 'bg-white/15'} text-white flex items-center justify-center text-lg active:scale-95`;
+          }
+          if (camBtn) {
+            camBtn.textContent = rtcState.camOff ? '🚫' : '📷';
+            camBtn.className = `w-13 h-13 p-3.5 rounded-full ${rtcState.camOff ? 'bg-rose-600' : 'bg-white/15'} text-white flex items-center justify-center text-lg active:scale-95`;
+          }
+          if (isVideo && phase === 'connected') {
+            remoteVid.classList.remove('hidden');
+            localVid.classList.toggle('hidden', rtcState.camOff);
+            audioBg.classList.add('hidden');
+          } else if (isVideo && phase === 'calling') {
+            remoteVid.classList.add('hidden');
+            localVid.classList.remove('hidden');
+            audioBg.classList.remove('hidden');
+          } else {
+            remoteVid.classList.add('hidden');
+            localVid.classList.add('hidden');
+            audioBg.classList.remove('hidden');
+          }
+          if (phase === 'calling') {
+            statusEl.textContent = isVideo ? 'Calling (Video)...' : 'Calling (Audio)...';
+            topStatusEl.textContent = 'Calling...';
+          } else if (phase === 'connecting') {
+            statusEl.textContent = 'Connecting...';
+            topStatusEl.textContent = 'Connecting...';
+          } else if (phase === 'connected') {
+            statusEl.textContent = isVideo ? 'Video Connected' : 'Audio Connected';
+            topStatusEl.textContent = 'Connected';
+          }
+        }
+      }
+
+      function startRtcTimer() {
+        clearInterval(rtcTimerInterval);
+        rtcState.connectedAt = Date.now();
+        const el = document.getElementById('rtcCallTimer');
+        if (el) el.textContent = '00:00';
+        rtcTimerInterval = setInterval(() => {
+          const sec = Math.max(0, Math.floor((Date.now() - rtcState.connectedAt) / 1000));
+          const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+          const ss = String(sec % 60).padStart(2, '0');
+          if (el) el.textContent = `${mm}:${ss}`;
+        }, 1000);
+      }
+
+      async function createRtcPeerConnection(callId, mySide) {
+        const pc = new RTCPeerConnection({ iceServers: getRtcIceServers() });
+        rtcRemoteStream = new MediaStream();
+        const rVid = document.getElementById('rtcRemoteVideo');
+        const rAud = document.getElementById('rtcRemoteAudio');
+        if (rVid) rVid.srcObject = rtcRemoteStream;
+        if (rAud) rAud.srcObject = rtcRemoteStream;
+
+        pc.ontrack = (ev) => {
+          (ev.streams && ev.streams[0] ? ev.streams[0].getTracks() : [ev.track]).forEach(tr => {
+            if (!rtcRemoteStream.getTracks().some(t => t.id === tr.id)) rtcRemoteStream.addTrack(tr);
+          });
+          if (rVid && rtcState.mode === 'video') rVid.play().catch(() => {});
+          if (rAud) rAud.play().catch(() => {});
+        };
+
+        pc.onicecandidate = (ev) => {
+          if (!ev.candidate) return;
+          const base = getRoomBaseUrl();
+          if (!base || !rtcState.active || rtcState.callId !== callId) return;
+          const iceNode = mySide === 'caller' ? 'callerIce' : 'calleeIce';
+          fetchWithTimeout(`${base}/rtcCall/${iceNode}.json`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate)
+          }, 5000).catch(() => {});
+        };
+
+        pc.onconnectionstatechange = () => {
+          if (!rtcPc || rtcPc !== pc) return;
+          const st = pc.connectionState;
+          if (st === 'connected') {
+            stopRingtone();
+            if (!rtcState.connectedAt) startRtcTimer();
+            updateRtcOverlayUI('connected');
+          } else if (st === 'failed' || st === 'closed') {
+            if (rtcState.active) cleanupRtcCall(false, true);
+          }
+        };
+
+        if (rtcLocalStream) {
+          rtcLocalStream.getTracks().forEach(track => pc.addTrack(track, rtcLocalStream));
+        }
+        return pc;
+      }
+
+      async function flushPendingRemoteIce() {
+        if (!rtcPc || !rtcPc.remoteDescription) return;
+        while (rtcPendingRemoteIce.length > 0) {
+          const cand = rtcPendingRemoteIce.shift();
+          try { await rtcPc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+        }
+      }
+
+      function enqueueRemoteIce(key, cand) {
+        if (!cand || !cand.candidate) return;
+        if (rtcAppliedIceKeys.has(key)) return;
+        rtcAppliedIceKeys.add(key);
+        if (rtcPc && rtcPc.remoteDescription) {
+          rtcPc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        } else {
+          rtcPendingRemoteIce.push(cand);
+        }
+      }
+
+      async function acquireCallMedia(mode, facingMode = 'user') {
+        const constraints = mode === 'video'
+          ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } } }
+          : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      }
+
+      async function startDirectRtcCall(mode = 'video') {
+        const base = getRoomBaseUrl();
+        if (!base) { showToast('Connect Firebase Private Room in Settings to call', 'error'); return; }
+        if (rtcState.active) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Camera/Mic not supported in this browser', 'error');
+          return;
+        }
+        try {
+          rtcLocalStream = await acquireCallMedia(mode, 'user');
+        } catch (err) {
+          showToast('Allow Camera & Microphone permission to call', 'error');
+          return;
+        }
+
+        const callId = 'call_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const partnerKey = getPartnerKey();
+        rtcAppliedIceKeys = new Set();
+        rtcPendingRemoteIce = [];
+        rtcState = { active: true, callId, role: 'caller', mode, peerKey: partnerKey, connectedAt: 0, muted: false, camOff: false, facingMode: 'user', remoteOffer: null };
+
+        const lVid = document.getElementById('rtcLocalVideo');
+        if (lVid && mode === 'video') { lVid.srcObject = rtcLocalStream; lVid.style.transform = 'scaleX(-1)'; lVid.play().catch(() => {}); }
+        updateRtcOverlayUI('calling');
+
+        try {
+          rtcPc = await createRtcPeerConnection(callId, 'caller');
+          const offer = await rtcPc.createOffer();
+          await rtcPc.setLocalDescription(offer);
+          await fetchWithTimeout(`${base}/rtcCall.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: callId,
+              caller: currentUser,
+              callee: partnerKey,
+              mode,
+              status: 'ringing',
+              createdAt: Date.now(),
+              offer: { type: offer.type, sdp: offer.sdp }
+            })
+          }, 7000);
+          sendBackgroundPush('call', {
+            title: getName(currentUser),
+            body: mode === 'video' ? 'Incoming Video Call' : 'Incoming Voice Call',
+            callMode: mode,
+            callId
+          });
+        } catch (err) {
+          showToast('Could not start call — check internet', 'error');
+          cleanupRtcCall(false, false);
+        }
+      }
+
+      async function acceptIncomingRtcCall() {
+        if (!rtcState.active || rtcState.role !== 'callee' || !rtcState.remoteOffer) return;
+        stopRingtone();
+        updateRtcOverlayUI('connecting');
+        const base = getRoomBaseUrl();
+        try {
+          rtcLocalStream = await acquireCallMedia(rtcState.mode, 'user');
+          const lVid = document.getElementById('rtcLocalVideo');
+          if (lVid && rtcState.mode === 'video') { lVid.srcObject = rtcLocalStream; lVid.style.transform = 'scaleX(-1)'; lVid.play().catch(() => {}); }
+
+          rtcPc = await createRtcPeerConnection(rtcState.callId, 'callee');
+          await rtcPc.setRemoteDescription(new RTCSessionDescription(rtcState.remoteOffer));
+          await flushPendingRemoteIce();
+          const answer = await rtcPc.createAnswer();
+          await rtcPc.setLocalDescription(answer);
+
+          await fetchWithTimeout(`${base}/rtcCall.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'answered', answer: { type: answer.type, sdp: answer.sdp } })
+          }, 7000);
+        } catch (err) {
+          showToast('Allow Camera & Microphone permission to answer', 'error');
+          declineOrEndRtcCall(false);
+        }
+      }
+
+      async function declineOrEndRtcCall(logInChat = true) {
+        const base = getRoomBaseUrl();
+        const hadCallId = rtcState.callId;
+        const wasConnected = rtcState.connectedAt > 0;
+        const wasCaller = rtcState.role === 'caller';
+        const durSec = wasConnected ? Math.max(1, Math.floor((Date.now() - rtcState.connectedAt) / 1000)) : 0;
+        const mode = rtcState.mode;
+        cleanupRtcCall(false, false);
+        if (hadCallId && wasCaller && !wasConnected) {
+          sendBackgroundPush('call_cancel', { callId: hadCallId });
+        }
+
+        if (base && hadCallId) {
+          fetchWithTimeout(`${base}/rtcCall.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'ended', endedAt: Date.now() })
+          }, 4000).catch(() => {});
+        }
+        if (logInChat && wasConnected) {
+          const mm = String(Math.floor(durSec / 60)).padStart(2, '0');
+          const ss = String(durSec % 60).padStart(2, '0');
+          const label = mode === 'video' ? `📹 Video call · ${mm}:${ss}` : `📞 Audio call · ${mm}:${ss}`;
+          const newMsg = { id: uid(), sender: currentUser, type: 'text', text: label, timestamp: Date.now(), starred: false, reactions: {}, _sending: !!base };
+          state.messages.push(newMsg);
+          saveState(true, 'messages');
+          renderAll({ forceBottom: true });
+          pushSingleMessage(newMsg);
+        }
+      }
+
+      function cleanupRtcCall(remoteEnded = false, showNotice = false) {
+        stopRingtone();
+        clearInterval(rtcTimerInterval);
+        rtcTimerInterval = null;
+        if (rtcPc) { try { rtcPc.close(); } catch (e) {} rtcPc = null; }
+        if (rtcLocalStream) { rtcLocalStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); rtcLocalStream = null; }
+        rtcRemoteStream = null;
+        const rVid = document.getElementById('rtcRemoteVideo');
+        const lVid = document.getElementById('rtcLocalVideo');
+        const rAud = document.getElementById('rtcRemoteAudio');
+        if (rVid) rVid.srcObject = null;
+        if (lVid) lVid.srcObject = null;
+        if (rAud) rAud.srcObject = null;
+        rtcState = { active: false, callId: null, role: null, mode: 'video', peerKey: null, connectedAt: 0, muted: false, camOff: false, facingMode: 'user', remoteOffer: null };
+        rtcAppliedIceKeys = new Set();
+        rtcPendingRemoteIce = [];
+        updateRtcOverlayUI('hidden');
+        if (showNotice) showToast(remoteEnded ? 'Call ended' : 'Call disconnected', 'default');
+      }
+
+      function toggleRtcMute() {
+        if (!rtcLocalStream) return;
+        rtcState.muted = !rtcState.muted;
+        rtcLocalStream.getAudioTracks().forEach(t => { t.enabled = !rtcState.muted; });
+        updateRtcOverlayUI(rtcState.connectedAt ? 'connected' : 'calling');
+      }
+
+      function toggleRtcCam() {
+        if (!rtcLocalStream || rtcState.mode !== 'video') return;
+        rtcState.camOff = !rtcState.camOff;
+        rtcLocalStream.getVideoTracks().forEach(t => { t.enabled = !rtcState.camOff; });
+        updateRtcOverlayUI(rtcState.connectedAt ? 'connected' : 'calling');
+      }
+
+      async function flipRtcCamera() {
+        if (!rtcLocalStream || rtcState.mode !== 'video') return;
+        const nextFacing = rtcState.facingMode === 'user' ? 'environment' : 'user';
+        try {
+          const newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing, width: { ideal: 640 }, height: { ideal: 480 } } });
+          const newTrack = newStream.getVideoTracks()[0];
+          if (!newTrack) return;
+          const oldTrack = rtcLocalStream.getVideoTracks()[0];
+          if (rtcPc) {
+            const sender = rtcPc.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (sender) await sender.replaceTrack(newTrack);
+          }
+          if (oldTrack) { rtcLocalStream.removeTrack(oldTrack); oldTrack.stop(); }
+          rtcLocalStream.addTrack(newTrack);
+          rtcState.facingMode = nextFacing;
+          const lVid = document.getElementById('rtcLocalVideo');
+          if (lVid) {
+            lVid.srcObject = rtcLocalStream;
+            lVid.style.transform = nextFacing === 'user' ? 'scaleX(-1)' : 'none';
+          }
+        } catch (e) {
+          showToast('Could not switch camera', 'error');
+        }
+      }
+
+      async function handleRtcSignalEvent(path, data) {
+        if (!data || !isUnlocked) return;
+        // Full snapshot on initial connect or PUT at /
+        if (path === '/' && typeof data === 'object') {
+          if (data.status === 'ended') {
+            if (rtcState.active && rtcState.callId === data.id) cleanupRtcCall(true, true);
+            return;
+          }
+          const age = Date.now() - (Number(data.createdAt) || 0);
+          if (data.status === 'ringing' && data.callee === currentUser && age < 90000 && (!rtcState.active || rtcState.callId !== data.id)) {
+            rtcAppliedIceKeys = new Set();
+            rtcPendingRemoteIce = [];
+            rtcState = { active: true, callId: data.id, role: 'callee', mode: data.mode || 'video', peerKey: data.caller, connectedAt: 0, muted: false, camOff: false, facingMode: 'user', remoteOffer: data.offer || null };
+            if (data.callerIce && typeof data.callerIce === 'object') {
+              Object.entries(data.callerIce).forEach(([k, v]) => enqueueRemoteIce('caller_' + k, v));
+            }
+            updateRtcOverlayUI('incoming');
+            startRingtone();
+            if (window.DMAndroid && typeof window.DMAndroid.showNotification === 'function') {
+              try {
+                window.DMAndroid.showNotification(
+                  getName(data.caller),
+                  data.mode === 'video' ? '📹 Incoming Video Call...' : '📞 Incoming Audio Call...',
+                  1, 'headsup', true, false
+                );
+              } catch (e) {}
+            }
+            return;
+          }
+          if (rtcState.active && rtcState.role === 'caller' && rtcState.callId === data.id) {
+            if (data.answer && rtcPc && !rtcPc.remoteDescription) {
+              try {
+                await rtcPc.setRemoteDescription(new RTCSessionDescription(data.answer));
+                await flushPendingRemoteIce();
+              } catch (e) {}
+            }
+            if (data.calleeIce && typeof data.calleeIce === 'object') {
+              Object.entries(data.calleeIce).forEach(([k, v]) => enqueueRemoteIce('callee_' + k, v));
+            }
+          }
+          return;
+        }
+
+        // Incremental SSE updates
+        if (path === '/status' && data === 'ended') {
+          if (rtcState.active) cleanupRtcCall(true, true);
+          return;
+        }
+        if (path === '/answer' && rtcState.active && rtcState.role === 'caller' && rtcPc && !rtcPc.remoteDescription) {
+          try {
+            await rtcPc.setRemoteDescription(new RTCSessionDescription(data));
+            await flushPendingRemoteIce();
+          } catch (e) {}
+          return;
+        }
+        if (path.startsWith('/callerIce/') && rtcState.active && rtcState.role === 'callee') {
+          enqueueRemoteIce('caller_' + path.split('/').pop(), data);
+          return;
+        }
+        if (path.startsWith('/calleeIce/') && rtcState.active && rtcState.role === 'caller') {
+          enqueueRemoteIce('callee_' + path.split('/').pop(), data);
+          return;
+        }
+        if (path === '/callerIce' && rtcState.active && rtcState.role === 'callee' && typeof data === 'object') {
+          Object.entries(data).forEach(([k, v]) => enqueueRemoteIce('caller_' + k, v));
+        }
+        if (path === '/calleeIce' && rtcState.active && rtcState.role === 'caller' && typeof data === 'object') {
+          Object.entries(data).forEach(([k, v]) => enqueueRemoteIce('callee_' + k, v));
+        }
+      }
+
       // Custom Emoji / Sticker / GIF Pack creator
       const customPackTypeEl = document.getElementById('customPackType');
       if (customPackTypeEl) {
@@ -6858,6 +7655,10 @@
       // Android Swipe-Back / Hardware Back Handler (closes emoji tray, menus, modals, or returns to Home instead of closing app)
       let lastBackExitPromptTs = 0;
       window.__dmHandleBackPress = function() {
+        const callOverlay = document.getElementById('directCallOverlay');
+        if (callOverlay && !callOverlay.classList.contains('hidden')) {
+          return 'handled';
+        }
         // 1. Close topmost open modal or full-screen media viewer
         const openModals = Array.from(document.querySelectorAll('.modal-backdrop:not(.hidden)'));
         if (openModals.length > 0) {
