@@ -4,14 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DM — Liquid Glass Couple's Hub</title>
-  <meta name="theme-color" content="#6366f1" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="DM" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-512.png" />
   <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -7240,17 +7232,25 @@
           }, 5000).catch(() => {});
         };
 
-        pc.onconnectionstatechange = () => {
+        const handleState = () => {
           if (!rtcPc || rtcPc !== pc) return;
           const st = pc.connectionState;
-          if (st === 'connected') {
+          const ice = pc.iceConnectionState;
+          if (st === 'connected' || ice === 'connected' || ice === 'completed') {
             stopRingtone();
             if (!rtcState.connectedAt) startRtcTimer();
             updateRtcOverlayUI('connected');
-          } else if (st === 'failed' || st === 'closed') {
+          } else if (st === 'failed' || ice === 'failed') {
+            if (rtcState.active) {
+              showToast('Network blocked direct call — try Wi-Fi or add a free TURN relay in Settings', 'error');
+              cleanupRtcCall(false, false);
+            }
+          } else if (st === 'closed') {
             if (rtcState.active) cleanupRtcCall(false, true);
           }
         };
+        pc.onconnectionstatechange = handleState;
+        pc.oniceconnectionstatechange = handleState;
 
         if (rtcLocalStream) {
           rtcLocalStream.getTracks().forEach(track => pc.addTrack(track, rtcLocalStream));
@@ -7312,7 +7312,6 @@
         try {
           rtcPc = await createRtcPeerConnection(callId, 'caller');
           const offer = await rtcPc.createOffer();
-          await rtcPc.setLocalDescription(offer);
           await fetchWithTimeout(`${base}/rtcCall.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -7326,6 +7325,7 @@
               offer: { type: offer.type, sdp: offer.sdp }
             })
           }, 7000);
+          await rtcPc.setLocalDescription(offer);
           sendBackgroundPush('call', {
             title: getName(currentUser),
             body: mode === 'video' ? 'Incoming Video Call' : 'Incoming Voice Call',
@@ -7357,7 +7357,7 @@
           await fetchWithTimeout(`${base}/rtcCall.json`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'answered', answer: { type: answer.type, sdp: answer.sdp } })
+            body: JSON.stringify({ id: rtcState.callId, status: 'answered', answer: { type: answer.type, sdp: answer.sdp } })
           }, 7000);
         } catch (err) {
           showToast('Allow Camera & Microphone permission to answer', 'error');
@@ -7381,7 +7381,7 @@
           fetchWithTimeout(`${base}/rtcCall.json`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'ended', endedAt: Date.now() })
+            body: JSON.stringify({ id: hadCallId, status: 'ended', endedAt: Date.now() })
           }, 4000).catch(() => {});
         }
         if (logInChat && wasConnected) {
@@ -7460,7 +7460,7 @@
         // Full snapshot on initial connect or PUT at /
         if (path === '/' && typeof data === 'object') {
           if (data.status === 'ended') {
-            if (rtcState.active && rtcState.callId === data.id) cleanupRtcCall(true, true);
+            if (rtcState.active && (!data.id || rtcState.callId === data.id)) cleanupRtcCall(true, true);
             return;
           }
           const age = Date.now() - (Number(data.createdAt) || 0);
@@ -7484,7 +7484,7 @@
             }
             return;
           }
-          if (rtcState.active && rtcState.role === 'caller' && rtcState.callId === data.id) {
+          if (rtcState.active && rtcState.role === 'caller' && (!data.id || rtcState.callId === data.id)) {
             if (data.answer && rtcPc && !rtcPc.remoteDescription) {
               try {
                 await rtcPc.setRemoteDescription(new RTCSessionDescription(data.answer));
@@ -7722,13 +7722,6 @@
         }
       });
     })();
-  </script>
-  <script>
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
-      });
-    }
   </script>
 </body>
 </html>
