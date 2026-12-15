@@ -1250,39 +1250,26 @@
 
   <!-- MODAL: Update Free / Busy Status -->
   <div id="statusModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="glass-strong w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl overflow-hidden animate-in">
-      <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between">
-        <h3 class="font-extrabold text-slate-800">Update Live Availability</h3>
+    <div class="glass-strong w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-white/60 flex items-center justify-between shrink-0">
+        <h3 class="font-extrabold text-slate-800">Update Status &amp; Mood</h3>
         <button data-close-modal="statusModal" class="p-1.5 rounded-xl glass-pill text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <form id="statusForm" class="p-5 space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-2">Current Status</label>
-          <div class="grid grid-cols-2 gap-2">
-            <label class="cursor-pointer">
-              <input type="radio" name="availabilityStatus" value="Free" class="peer hidden" checked />
-              <div class="px-3 py-2.5 rounded-2xl glass-pill peer-checked:ring-2 peer-checked:ring-teal-500 text-xs font-bold flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Free
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="availabilityStatus" value="Busy" class="peer hidden" />
-              <div class="px-3 py-2.5 rounded-2xl glass-pill peer-checked:ring-2 peer-checked:ring-rose-500 text-xs font-bold flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Busy
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="availabilityStatus" value="Studying" class="peer hidden" />
-              <div class="px-3 py-2.5 rounded-2xl glass-pill peer-checked:ring-2 peer-checked:ring-indigo-500 text-xs font-bold flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Studying
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="availabilityStatus" value="Workout" class="peer hidden" />
-              <div class="px-3 py-2.5 rounded-2xl glass-pill peer-checked:ring-2 peer-checked:ring-amber-500 text-xs font-bold flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Workout
-              </div>
-            </label>
+      <form id="statusForm" class="p-5 space-y-4 overflow-y-auto">
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-600">Status (pick or type custom)</label>
+          <div id="statusModalChips" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-1.5">
+            <input id="customStatusInput" type="text" maxlength="28" placeholder="Custom status (e.g. Driving, Office, Sleeping)" class="flex-1 min-w-0 px-3 py-2 rounded-2xl glass-inset text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            <button type="button" data-action="add-custom-status" class="px-3 py-2 rounded-2xl glass-pill text-xs font-extrabold text-indigo-700 shrink-0">+ Add</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-600">Mood (pick or add your own)</label>
+          <div id="moodModalChips" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-1.5">
+            <input id="customMoodInput" type="text" maxlength="32" placeholder="Custom mood (e.g. ☕ Coffee, 🤩 Excited)" class="flex-1 min-w-0 px-3 py-2 rounded-2xl glass-inset text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            <button type="button" data-action="add-custom-mood" class="px-3 py-2 rounded-2xl glass-pill text-xs font-extrabold text-indigo-700 shrink-0">+ Add</button>
           </div>
         </div>
         <div>
@@ -1291,7 +1278,7 @@
         </div>
         <div class="flex justify-end gap-2">
           <button type="button" data-close-modal="statusModal" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-600 glass-pill">Cancel</button>
-          <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold glass-btn-primary">Update Now</button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl text-xs font-bold glass-btn-primary">Save</button>
         </div>
       </form>
     </div>
@@ -2495,6 +2482,49 @@
       let chatSearchOpen = false;
       let chatSearchQuery = '';
       let chatStarredOnly = false;
+      const DEFAULT_MOODS = ['😴 Tired', '🔥 Focused', '💛 Missing you', '😊 Happy', '😌 Calm'];
+      const DEFAULT_STATUSES = ['Free', 'Busy', 'Studying', 'Workout'];
+      function getUserMoodList(userKey) {
+        const p = (state.profiles && state.profiles[userKey]) || {};
+        const custom = Array.isArray(p.customMoods) ? p.customMoods : [];
+        return [...DEFAULT_MOODS, ...custom.filter(x => x && !DEFAULT_MOODS.includes(x))];
+      }
+      function getUserStatusList(userKey) {
+        const p = (state.profiles && state.profiles[userKey]) || {};
+        const custom = Array.isArray(p.customStatuses) ? p.customStatuses : [];
+        return [...DEFAULT_STATUSES, ...custom.filter(x => x && !DEFAULT_STATUSES.includes(x))];
+      }
+      function renderStatusModalChips() {
+        const p = (state.profiles && state.profiles[currentUser]) || {};
+        const stBox = document.getElementById('statusModalChips');
+        const mdBox = document.getElementById('moodModalChips');
+        const stInp = document.getElementById('customStatusInput');
+        const mdInp = document.getElementById('customMoodInput');
+        const curSt = (stInp && stInp.value.trim()) || p.status || 'Free';
+        const curMd = (mdInp && mdInp.value.trim()) || p.mood || '';
+        const customSts = Array.isArray(p.customStatuses) ? p.customStatuses : [];
+        const customMds = Array.isArray(p.customMoods) ? p.customMoods : [];
+        if (stBox) {
+          stBox.innerHTML = getUserStatusList(currentUser).map(st => {
+            const isCustom = customSts.includes(st);
+            const active = curSt === st;
+            return `<span class="inline-flex items-center rounded-xl overflow-hidden ${active ? 'glass-btn-primary' : 'glass-pill text-slate-700'}">
+              <button type="button" data-action="pick-modal-status" data-status="${escapeHtml(st)}" class="px-2.5 py-1.5 text-[11px] font-bold">${escapeHtml(st)}</button>
+              ${isCustom ? `<button type="button" data-action="del-custom-status" data-status="${escapeHtml(st)}" class="pr-2 pl-0.5 py-1.5 text-[10px] opacity-75 hover:opacity-100" title="Remove">✕</button>` : ''}
+            </span>`;
+          }).join('');
+        }
+        if (mdBox) {
+          mdBox.innerHTML = getUserMoodList(currentUser).map(md => {
+            const isCustom = customMds.includes(md);
+            const active = curMd === md;
+            return `<span class="inline-flex items-center rounded-xl overflow-hidden ${active ? 'glass-btn-primary' : 'glass-pill text-slate-700'}">
+              <button type="button" data-action="pick-modal-mood" data-mood="${escapeHtml(md)}" class="px-2.5 py-1.5 text-[11px] font-bold">${escapeHtml(md)}</button>
+              ${isCustom ? `<button type="button" data-action="del-custom-mood" data-mood="${escapeHtml(md)}" class="pr-2 pl-0.5 py-1.5 text-[10px] opacity-75 hover:opacity-100" title="Remove">✕</button>` : ''}
+            </span>`;
+          }).join('');
+        }
+      }
       let pendingDeleteMsgId = null;
       function isMsgStarredByMe(m) {
         return !!(m && m.starredBy && typeof m.starredBy === 'object' && m.starredBy[currentUser]);
@@ -2529,6 +2559,16 @@
             if (m.starredBy && typeof m.starredBy === 'object') delete m.starredBy[currentUser];
             next.push(m);
           }
+        }
+        const removedIds = [];
+        for (const m of (state.messages || [])) {
+          if (!m || !m.id) continue;
+          const kept = next.find(x => x && x.id === m.id);
+          if (!kept || isMsgHiddenForMe(kept)) removedIds.push(m.id);
+        }
+        if (removedIds.length) {
+          rememberDeletedMsgIds(removedIds);
+          clearCloudLastMsg(true);
         }
         state.messages = next;
         return clearedCount;
@@ -3825,12 +3865,47 @@
         }
       }
 
+      const DELETED_MSG_IDS_KEY = 'dm_deleted_msg_ids_v1';
+      function getDeletedMsgIdSet() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(DELETED_MSG_IDS_KEY) || '[]');
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) { return new Set(); }
+      }
+      function rememberDeletedMsgIds(ids) {
+        try {
+          const arr = Array.from(getDeletedMsgIdSet());
+          for (const id of (ids || [])) {
+            if (id && !arr.includes(id)) arr.push(id);
+          }
+          localStorage.setItem(DELETED_MSG_IDS_KEY, JSON.stringify(arr.slice(-150)));
+        } catch (e) {}
+      }
+      function clearCloudLastMsg(forceNull = true) {
+        const base = getRoomBaseUrl();
+        if (!base) return;
+        try {
+          const patch = { lastMsg: forceNull ? null : null };
+          fetchWithTimeout(`${base}/.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(patch)
+          }, 12000, 1).catch(() => {});
+        } catch (e) {}
+      }
+
       async function handleInstantIncomingMsg(rawMsg) {
         if (!rawMsg || typeof rawMsg !== 'object' || !rawMsg.id) return;
+        if (isMsgHiddenForMe(rawMsg)) return;
+        if (getDeletedMsgIdSet().has(rawMsg.id)) return;
         const alreadyHave = (state.messages || []).some(m => m && m.id === rawMsg.id);
         if (alreadyHave) return;
+        // Guard against stale /lastMsg.json resurrecting a message deleted in a newer messages snapshot
+        const rawTs = Number(rawMsg.timestamp) || 0;
+        const msgSecVer = Number((state.sectionVersions && state.sectionVersions.messages) || 0);
+        if (rawTs > 0 && msgSecVer > 0 && rawTs < (msgSecVer - 1500)) return;
         const dec = await decryptSingleMessage(rawMsg);
-        if (!dec || !dec.id) return;
+        if (!dec || !dec.id || isMsgHiddenForMe(dec)) return;
         state.messages.push(dec);
         state.messages = sortMessagesChrono(state.messages);
         const ts = dec.timestamp || Date.now();
@@ -4479,17 +4554,19 @@
 
               ${isMe ? `
                 <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
-                  ${['😴 Tired', '🔥 Focused', '💛 Missing you', '😊 Happy', '😌 Calm'].map(md => `
-                    <button data-action="set-mood" data-mood="${md}" class="shrink-0 px-2 py-1 rounded-xl text-[10px] font-bold transition-all ${profile.mood === md ? 'glass-btn-primary' : 'glass-pill text-slate-600'}">${md}</button>
+                  ${getUserMoodList(key).map(md => `
+                    <button data-action="set-mood" data-mood="${escapeHtml(md)}" class="shrink-0 px-2 py-1 rounded-xl text-[10px] font-bold transition-all ${profile.mood === md ? 'glass-btn-primary' : 'glass-pill text-slate-600'}">${escapeHtml(md)}</button>
                   `).join('')}
+                  <button data-open-modal="statusModal" class="shrink-0 px-2 py-1 rounded-xl text-[10px] font-extrabold glass-pill text-indigo-700">+ Mood</button>
                 </div>` : ''}
 
               ${isMe ? `
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <button data-action="quick-status" data-status="Free" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${profile.status === 'Free' ? 'glass-btn-mint' : 'glass-pill text-slate-600'}">Free</button>
-                  <button data-action="quick-status" data-status="Busy" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${profile.status === 'Busy' ? 'glass-btn-rose' : 'glass-pill text-slate-600'}">Busy</button>
-                  <button data-action="quick-status" data-status="Studying" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${profile.status === 'Studying' ? 'glass-btn-primary' : 'glass-pill text-slate-600'}">Studying</button>
-                  <button data-open-modal="statusModal" class="px-2.5 py-1 rounded-xl text-[11px] font-bold glass-pill text-slate-700 ml-auto">Edit Note</button>
+                  ${getUserStatusList(key).map(st => {
+                    const activeCls = st === 'Free' ? 'glass-btn-mint' : st === 'Busy' ? 'glass-btn-rose' : 'glass-btn-primary';
+                    return `<button data-action="quick-status" data-status="${escapeHtml(st)}" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all ${profile.status === st ? activeCls : 'glass-pill text-slate-600'}">${escapeHtml(st)}</button>`;
+                  }).join('')}
+                  <button data-open-modal="statusModal" class="px-2.5 py-1 rounded-xl text-[11px] font-bold glass-pill text-indigo-700 ml-auto">✏️ Edit</button>
                 </div>
               ` : `
                 <div class="flex items-center justify-between">
@@ -8354,8 +8431,11 @@
         } else if (id === 'statusModal') {
           const p = state.profiles[currentUser];
           document.getElementById('statusNoteInput').value = p.statusNote || '';
-          const radio = document.querySelector(`input[name="availabilityStatus"][value="${p.status || 'Free'}"]`);
-          if (radio) radio.checked = true;
+          const stInp = document.getElementById('customStatusInput');
+          const mdInp = document.getElementById('customMoodInput');
+          if (stInp) stInp.value = p.status || 'Free';
+          if (mdInp) mdInp.value = p.mood || '';
+          renderStatusModalChips();
         } else if (id === 'countdownModal') {
           const cd = state.countdown || {};
           document.getElementById('cdTitleInput').value = cd.title || '';
@@ -8638,6 +8718,7 @@
                 next.push(m);
               }
             }
+            rememberDeletedMsgIds([delId]);
             state.messages = next;
             saveState(false, 'messages');
             renderAll();
@@ -8650,11 +8731,13 @@
           if (delId) {
             const box = document.getElementById('chatMessagesBox');
             if (box) preserveChatScrollTop = box.scrollTop;
+            rememberDeletedMsgIds([delId]);
             state.messages = (state.messages || []).filter(x => x.id !== delId);
             if (state.pinnedMsgId === delId) {
               state.pinnedMsgId = '';
               saveState(false, 'pinnedMsgId');
             }
+            clearCloudLastMsg(true);
             saveState(false, 'messages');
             renderAll();
             showToast('Deleted for both 🗑️', 'success');
@@ -9118,6 +9201,48 @@
           state.profiles[currentUser].statusUpdated = Date.now();
           saveState(false, 'profiles'); renderAll();
           showToast(`Mood: ${actionBtn.dataset.mood}`, 'success');
+        } else if (action === 'pick-modal-status') {
+          const stInp = document.getElementById('customStatusInput');
+          if (stInp) stInp.value = actionBtn.dataset.status || '';
+          renderStatusModalChips();
+        } else if (action === 'pick-modal-mood') {
+          const mdInp = document.getElementById('customMoodInput');
+          if (mdInp) mdInp.value = actionBtn.dataset.mood || '';
+          renderStatusModalChips();
+        } else if (action === 'add-custom-status') {
+          const stInp = document.getElementById('customStatusInput');
+          const val = stInp ? stInp.value.trim() : '';
+          if (!val) { showToast('Type a custom status first'); return; }
+          const p = state.profiles[currentUser];
+          if (!Array.isArray(p.customStatuses)) p.customStatuses = [];
+          if (!DEFAULT_STATUSES.includes(val) && !p.customStatuses.includes(val)) p.customStatuses.push(val);
+          p.status = val;
+          p.statusUpdated = Date.now();
+          saveState(false, 'profiles'); renderStatusModalChips(); renderAll();
+          showToast(`Added status: ${val}`, 'success');
+        } else if (action === 'add-custom-mood') {
+          const mdInp = document.getElementById('customMoodInput');
+          const val = mdInp ? mdInp.value.trim() : '';
+          if (!val) { showToast('Type a custom mood first'); return; }
+          const p = state.profiles[currentUser];
+          if (!Array.isArray(p.customMoods)) p.customMoods = [];
+          if (!DEFAULT_MOODS.includes(val) && !p.customMoods.includes(val)) p.customMoods.push(val);
+          p.mood = val;
+          p.statusUpdated = Date.now();
+          saveState(false, 'profiles'); renderStatusModalChips(); renderAll();
+          showToast(`Added mood: ${val}`, 'success');
+        } else if (action === 'del-custom-status') {
+          const val = actionBtn.dataset.status || '';
+          const p = state.profiles[currentUser];
+          p.customStatuses = (p.customStatuses || []).filter(x => x !== val);
+          if (p.status === val) p.status = 'Free';
+          saveState(false, 'profiles'); renderStatusModalChips(); renderAll();
+        } else if (action === 'del-custom-mood') {
+          const val = actionBtn.dataset.mood || '';
+          const p = state.profiles[currentUser];
+          p.customMoods = (p.customMoods || []).filter(x => x !== val);
+          if (p.mood === val) p.mood = '';
+          saveState(false, 'profiles'); renderStatusModalChips(); renderAll();
         } else if (action === 'pin-msg') {
           state.pinnedMsgId = state.pinnedMsgId === id ? '' : id;
           activeMsgMenuId = null;
@@ -9354,14 +9479,22 @@
 
       document.getElementById('statusForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const checked = document.querySelector('input[name="availabilityStatus"]:checked');
-        const st = checked ? checked.value : 'Free';
+        const p = state.profiles[currentUser];
+        const stInp = document.getElementById('customStatusInput');
+        const mdInp = document.getElementById('customMoodInput');
+        const st = (stInp && stInp.value.trim()) || p.status || 'Free';
+        const md = (mdInp && mdInp.value.trim()) || '';
         const note = document.getElementById('statusNoteInput').value.trim();
-        state.profiles[currentUser].status = st;
-        state.profiles[currentUser].statusNote = note;
-        state.profiles[currentUser].statusUpdated = Date.now();
+        if (!Array.isArray(p.customStatuses)) p.customStatuses = [];
+        if (st && !DEFAULT_STATUSES.includes(st) && !p.customStatuses.includes(st)) p.customStatuses.push(st);
+        if (!Array.isArray(p.customMoods)) p.customMoods = [];
+        if (md && !DEFAULT_MOODS.includes(md) && !p.customMoods.includes(md)) p.customMoods.push(md);
+        p.status = st;
+        p.mood = md;
+        p.statusNote = note;
+        p.statusUpdated = Date.now();
         logActivity(`set status to ${st}`);
-        saveState(false, 'profiles'); closeModal('statusModal'); renderAll(); showToast('Availability updated!', 'success');
+        saveState(false, 'profiles'); closeModal('statusModal'); renderAll(); showToast('Status & mood updated!', 'success');
       });
 
       document.getElementById('timetableForm').addEventListener('submit', (e) => {
