@@ -27,6 +27,21 @@
     /* Critical Low-Network / Offline Fallback CSS (renders instantly before Tailwind loads) */
     *, *::before, *::after { box-sizing: border-box; }
     .hidden { display: none !important; }
+    @media (min-width: 640px) {
+      .hidden.sm\:inline { display: inline !important; }
+      .hidden.sm\:block { display: block !important; }
+      .hidden.sm\:flex { display: flex !important; }
+    }
+    @media (min-width: 768px) {
+      .hidden.md\:flex { display: flex !important; }
+      .hidden.md\:block { display: block !important; }
+      .hidden.md\:inline { display: inline !important; }
+      .hidden.md\:grid { display: grid !important; }
+    }
+    @media (min-width: 1024px) {
+      .hidden.lg\:flex { display: flex !important; }
+      .hidden.lg\:block { display: block !important; }
+    }
     @media (min-width: 768px) {
       .md\:flex { display: flex; }
       .md\:flex-row { flex-direction: row; }
@@ -285,26 +300,11 @@
       .modal-backdrop .glass-strong { background: rgba(255, 255, 255, 0.72); }
     }
 
-    /* Smooth GPU-Composited Directional Tab Sliding Animations */
-    @keyframes tabSlideInRight {
-      0% { opacity: 0.18; transform: translate3d(24%, 0, 0); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0); }
-    }
-    @keyframes tabSlideInLeft {
-      0% { opacity: 0.18; transform: translate3d(-24%, 0, 0); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0); }
-    }
-    .tab-slide-left {
-      animation: tabSlideInRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-      will-change: transform, opacity;
-    }
-    .tab-slide-right {
-      animation: tabSlideInLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-      will-change: transform, opacity;
-    }
-    .tab-slide-left .animate-in,
-    .tab-slide-right .animate-in {
-      animation: none !important;
+    /* Ultra-Smooth 60-120fps Compositor-Only Tab Transitions */
+    #mainContent {
+      contain: layout style;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
     #mobNavSlider {
       position: absolute;
@@ -317,7 +317,7 @@
       box-shadow: 0 6px 18px -6px rgba(99, 102, 241, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.95);
       pointer-events: none;
       z-index: 0;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), width 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease;
       will-change: transform, width;
     }
     #mobileNav > button {
@@ -408,7 +408,7 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-in { animation: fadeSlideUp 0.22s ease-out forwards; }
+    .animate-in { animation: none; }
     @keyframes pulseDot {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.45; transform: scale(0.85); }
@@ -5609,6 +5609,7 @@
           state.games.ttt.board = ['', '', '', '', '', '', '', '', ''];
         }
         if (!state.games.ttt.scores) state.games.ttt.scores = { A: 0, B: 0, draws: 0 };
+        if (!Array.isArray(state.games.ttt.winLine)) state.games.ttt.winLine = [];
 
         // Connect Four (resizable cols x rows, default 7x6)
         if (!state.games.c4) {
@@ -5621,6 +5622,7 @@
           state.games.c4.board = Array(c4Cols * c4Rows).fill('');
         }
         if (!state.games.c4.scores) state.games.c4.scores = { A: 0, B: 0, draws: 0 };
+        if (!Array.isArray(state.games.c4.winCells)) state.games.c4.winCells = [];
 
         // Dots & Boxes (resizable size N x N boxes, 3..7, default 4x4)
         if (!state.games.dots) {
@@ -5659,8 +5661,12 @@
         wd.round = Math.max(1, Number(wd.round) || 1);
         if (!wd.target || wd.target.length !== wd.wordLen) wd.target = pickWordleTarget(wd.wordLen, wd.round);
         if (!wd.wins) wd.wins = { A: 0, B: 0 };
-        if (!wd.A) wd.A = { guesses: [], status: 'playing' };
-        if (!wd.B) wd.B = { guesses: [], status: 'playing' };
+        if (!wd.A || typeof wd.A !== 'object') wd.A = { guesses: [], status: 'playing' };
+        if (!wd.B || typeof wd.B !== 'object') wd.B = { guesses: [], status: 'playing' };
+        if (!Array.isArray(wd.A.guesses)) wd.A.guesses = (wd.A.guesses && typeof wd.A.guesses === 'object') ? Object.values(wd.A.guesses) : [];
+        if (!Array.isArray(wd.B.guesses)) wd.B.guesses = (wd.B.guesses && typeof wd.B.guesses === 'object') ? Object.values(wd.B.guesses) : [];
+        if (!wd.A.status) wd.A.status = 'playing';
+        if (!wd.B.status) wd.B.status = 'playing';
 
         // Quick Math Sprint
         if (!state.games.math) state.games.math = { best: { A: 0, B: 0 }, last: { A: 0, B: 0 } };
@@ -6665,6 +6671,8 @@
           const target = wd.target || pickWordleTarget(len, wd.round || 1);
           const me = wd[currentUser] || { guesses: [], status: 'playing' };
           const partner = wd[getPartnerKey()] || { guesses: [], status: 'playing' };
+          if (!Array.isArray(me.guesses)) me.guesses = [];
+          if (!Array.isArray(partner.guesses)) partner.guesses = [];
           const keyColors = {};
           me.guesses.forEach(gw => {
             const ev = evalWordleGuess(gw, target);
@@ -7101,9 +7109,6 @@
         }
         currentTab = nextTab;
         renderAll({ force: true });
-        if (currentTab !== 'chat') {
-          try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
-        }
       }
 
       function updateMobNavSlider() {
@@ -7229,24 +7234,31 @@
         pendingTabSlideDir = '';
         const runSmoothTabSlide = () => {
           if (!main || !slideDirToRun) return;
-          const token = (window._tabSlideToken = (window._tabSlideToken || 0) + 1);
-          const dirClass = slideDirToRun === 'left' ? 'tab-slide-left' : 'tab-slide-right';
-          main.classList.remove('tab-slide-left', 'tab-slide-right');
-          main.style.opacity = '0.18';
-          main.style.transform = slideDirToRun === 'left' ? 'translate3d(24%, 0, 0)' : 'translate3d(-24%, 0, 0)';
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              if (window._tabSlideToken !== token) return;
-              main.style.opacity = '';
-              main.style.transform = '';
-              main.classList.add(dirClass);
-              setTimeout(() => {
-                if (window._tabSlideToken === token) {
-                  main.classList.remove('tab-slide-left', 'tab-slide-right');
-                }
-              }, 280);
+          if (window._tabSlideAnim) {
+            try { window._tabSlideAnim.cancel(); } catch (e) {}
+            window._tabSlideAnim = null;
+          }
+          if (typeof main.animate === 'function') {
+            const dx = slideDirToRun === 'left' ? '24px' : '-24px';
+            main.style.willChange = 'transform, opacity';
+            const anim = main.animate([
+              { opacity: 0.01, transform: `translate3d(${dx}, 0, 0)` },
+              { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+            ], {
+              duration: 240,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+              fill: 'none'
             });
-          });
+            window._tabSlideAnim = anim;
+            const cleanup = () => {
+              if (window._tabSlideAnim === anim) {
+                window._tabSlideAnim = null;
+                main.style.willChange = '';
+              }
+            };
+            anim.onfinish = cleanup;
+            anim.oncancel = cleanup;
+          }
         };
 
         // WhatsApp-style ultra-fast in-place chat patching: NEVER destroy #chatInput or re-render hidden chrome!
@@ -7423,7 +7435,7 @@
         main.innerHTML = viewingBanner + pageHtml;
         lastRenderedNonChatTab = currentTab;
         if (currentTab !== 'chat') {
-          requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+          try { window.scrollTo({ top: savedScrollY, behavior: 'instant' }); } catch (e) { window.scrollTo(0, savedScrollY); }
         }
 
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons({ root: main });
