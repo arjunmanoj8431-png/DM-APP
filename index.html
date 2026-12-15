@@ -2927,14 +2927,26 @@
         }
       }
 
-      async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
-        } finally {
-          clearTimeout(timer);
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 20000, retries = 0) {
+        let lastErr;
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+          try {
+            return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+          } catch (err) {
+            lastErr = err;
+            const isTimeoutOrNet = !err || err.name === 'AbortError' || err.name === 'TypeError';
+            if (attempt < retries && isTimeoutOrNet) {
+              await new Promise(r => setTimeout(r, 450 * (attempt + 1)));
+              continue;
+            }
+            throw err;
+          } finally {
+            clearTimeout(timer);
+          }
         }
+        throw lastErr;
       }
 
       async function buildCloudMessagesMap(list) {
@@ -3022,7 +3034,7 @@
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ deliveredTs: mine.deliveredTs || 0, readTs: mine.readTs || 0 })
-            }, 5000);
+            }, 12000);
           } catch (e) {}
         }, 120);
       }
@@ -3053,7 +3065,7 @@
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(patch)
-          }, 6500);
+          }, 25000);
           if (res.ok) {
             delete msg._sending;
               try {
@@ -3127,7 +3139,7 @@
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(patchBody)
-            }, 8000);
+            }, 25000);
             syncConnected = res.ok;
           } else {
             state.authConfig = Object.assign({}, authConfig);
@@ -3141,7 +3153,7 @@
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(cloudPayload)
-            }, 9000);
+            }, 45000);
             syncConnected = res.ok;
           }
           updateSyncUI();
@@ -3173,14 +3185,16 @@
         let bytesThisPull = 0;
         const prevMsgIds = new Set((state.messages || []).map(m => m.id));
         const hadLocalMsgs = prevMsgIds.size > 0;
+        let reachedServer = false;
         try {
-          // Step 1: Tiny 13-byte timestamp check
-          const tsRes = await fetchWithTimeout(`${base}/lastUpdated.json`, {}, 8000);
+          // Step 1: Tiny 13-byte timestamp check (15s timeout + 1 auto-retry for slow cellular handshakes)
+          const tsRes = await fetchWithTimeout(`${base}/lastUpdated.json`, {}, 15000, 1);
           if (!tsRes.ok) throw new Error('HTTP ' + tsRes.status);
           const tsText = await tsRes.text();
           bytesThisPull += tsText.length;
           addDownloadedBytes(tsText.length);
           const remoteTs = Number(tsText) || 0;
+          reachedServer = true;
           syncConnected = true;
 
           if (remoteTs === 0 && forceFull) {
@@ -3194,9 +3208,9 @@
             return;
           }
 
-          // Step 2: Delta section check — fetch only sectionVersions (~220 B) and download ONLY changed sections
+          // Step 2: Delta section check — fetch only sectionVersions (~220 B) and download ONLY changed sections (2 at a time for low-network stability)
           if (!forceFull && state.sectionVersions) {
-            const verRes = await fetchWithTimeout(`${base}/sectionVersions.json`, {}, 8000);
+            const verRes = await fetchWithTimeout(`${base}/sectionVersions.json`, {}, 15000, 1);
             if (verRes.ok) {
               const verText = await verRes.text();
               bytesThisPull += verText.length;
@@ -3206,60 +3220,72 @@
               if (remoteVers && typeof remoteVers === 'object') {
                 const changedKeys = SYNC_ALL_SECTIONS.filter(k => (remoteVers[k] || 0) > (state.sectionVersions[k] || 0));
                 if (changedKeys.length > 0) {
-                  await Promise.all(changedKeys.map(async (k) => {
-                    const secRes = await fetchWithTimeout(`${base}/${k}.json`, {}, 8000);
-                    if (secRes.ok) {
-                      const secText = await secRes.text();
-                      bytesThisPull += secText.length;
-                      addDownloadedBytes(secText.length);
-                      const val = JSON.parse(secText);
-                      if (SYNC_ARRAY_SECTIONS.includes(k)) {
-                        const arr = val === null ? [] : (Array.isArray(val) ? val : Object.values(val));
-                        if (k === 'messages') {
-                          const unsentLocal = (state.messages || []).filter(m => m && m._sending);
-                          const decrypted = sortMessagesChrono(await decryptMessagesList(arr));
-                          const seen = new Set(decrypted.map(m => m.id));
-                          unsentLocal.forEach(u => { if (!seen.has(u.id)) decrypted.push(u); });
-                          state.messages = sortMessagesChrono(decrypted);
+                  let failedSections = 0;
+                  const succeededKeys = [];
+                  for (let i = 0; i < changedKeys.length; i += 2) {
+                    const batch = changedKeys.slice(i, i + 2);
+                    await Promise.all(batch.map(async (k) => {
+                      try {
+                        const secRes = await fetchWithTimeout(`${base}/${k}.json`, {}, 30000, 1);
+                        if (!secRes.ok) { failedSections++; return; }
+                        const secText = await secRes.text();
+                        bytesThisPull += secText.length;
+                        addDownloadedBytes(secText.length);
+                        const val = JSON.parse(secText);
+                        if (SYNC_ARRAY_SECTIONS.includes(k)) {
+                          const arr = val === null ? [] : (Array.isArray(val) ? val : Object.values(val));
+                          if (k === 'messages') {
+                            const unsentLocal = (state.messages || []).filter(m => m && m._sending);
+                            const decrypted = sortMessagesChrono(await decryptMessagesList(arr));
+                            const seen = new Set(decrypted.map(m => m.id));
+                            unsentLocal.forEach(u => { if (!seen.has(u.id)) decrypted.push(u); });
+                            state.messages = sortMessagesChrono(decrypted);
+                          } else {
+                            state[k] = arr;
+                          }
+                        } else if (k === 'readReceipts') {
+                          mergeRemoteReadReceipts(val, '/');
                         } else {
-                          state[k] = arr;
+                          state[k] = val;
                         }
-                      } else if (k === 'readReceipts') {
-                        mergeRemoteReadReceipts(val, '/');
-                      } else {
-                        state[k] = val;
+                        state.sectionVersions[k] = remoteVers[k];
+                        succeededKeys.push(k);
+                      } catch (secErr) {
+                        failedSections++;
                       }
-                      state.sectionVersions[k] = remoteVers[k];
-                    }
-                  }));
-                  if (changedKeys.includes('authConfig') || changedKeys.includes('e2eeBundle')) {
+                    }));
+                  }
+                  if (succeededKeys.includes('authConfig') || succeededKeys.includes('e2eeBundle')) {
                     await applySyncedSecurityFromState();
-                    if (changedKeys.includes('e2eeBundle')) {
+                    if (succeededKeys.includes('e2eeBundle')) {
                       const unsentLocal = (state.messages || []).filter(m => m && m._sending);
-            const decFull = sortMessagesChrono(await decryptMessagesList(state.messages));
-            const seenFull = new Set(decFull.map(m => m.id));
-            unsentLocal.forEach(u => { if (!seenFull.has(u.id)) decFull.push(u); });
-            state.messages = sortMessagesChrono(decFull);
-            updateMyReadReceipt(currentTab === 'chat' && isUnlocked);
+                      const decFull = sortMessagesChrono(await decryptMessagesList(state.messages));
+                      const seenFull = new Set(decFull.map(m => m.id));
+                      unsentLocal.forEach(u => { if (!seenFull.has(u.id)) decFull.push(u); });
+                      state.messages = sortMessagesChrono(decFull);
+                      updateMyReadReceipt(currentTab === 'chat' && isUnlocked);
                     }
                   }
-                  state.lastUpdated = remoteTs;
+                  if (failedSections === 0) state.lastUpdated = remoteTs;
                   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-                  if (changedKeys.includes('messages')) {
+                  if (succeededKeys.includes('messages')) {
                     const incoming = (state.messages || []).filter(m => !prevMsgIds.has(m.id) && m.sender !== currentUser);
                     if (hadLocalMsgs && incoming.length > 0) triggerIncomingNotification(incoming[incoming.length - 1]);
                     updateMyReadReceipt(currentTab === 'chat' && isUnlocked);
                   }
                   renderAll();
-                  if (!silent) showToast(`Delta synced ${changedKeys.length} section(s) (${formatKB(bytesThisPull)})`, 'success');
+                  if (!silent) {
+                    if (failedSections === 0) showToast(`Delta synced ${succeededKeys.length} section(s) (${formatKB(bytesThisPull)})`, 'success');
+                    else showToast(`Synced ${succeededKeys.length}/${changedKeys.length} sections (slow network, retrying rest)`, 'default');
+                  }
                   return;
                 }
               }
             }
           }
 
-          // Fallback full pull only on initial connect or if sectionVersions wasn't present yet
-          const res = await fetchWithTimeout(`${base}.json`, {}, 14000);
+          // Fallback full pull only on initial connect or if sectionVersions wasn't present yet (45s timeout + 1 auto-retry)
+          const res = await fetchWithTimeout(`${base}.json`, {}, 45000, 1);
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const rawText = await res.text();
           bytesThisPull += rawText.length;
@@ -3281,7 +3307,7 @@
           }
           if (!silent) showToast(`Synced (${formatKB(bytesThisPull)})`, 'success');
         } catch (e) {
-          syncConnected = false;
+          if (!reachedServer) syncConnected = false;
           const msg = (e && e.name === 'AbortError') ? 'Firebase timed out (slow network)' : ((e && e.message) ? e.message : 'Check internet & URL');
           if (!silent) showToast('Sync failed: ' + msg, 'error');
         } finally {
@@ -3324,7 +3350,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
             keepalive: !isOnline
-          }, 4000);
+          }, 12000);
         } catch (e) {}
       }
 
@@ -3365,7 +3391,7 @@
         if (!base || !isUnlocked) return;
         const pk = getPartnerKey();
         try {
-          const res = await fetchWithTimeout(`${base}/presence/${pk}.json`, {}, 4000);
+          const res = await fetchWithTimeout(`${base}/presence/${pk}.json`, {}, 12000);
           if (!res.ok) return;
           const d = await res.json();
           if (d && typeof d === 'object') {
@@ -3520,29 +3546,8 @@
             liveReconnectTimer = setTimeout(() => { if (!document.hidden && isUnlocked) startLiveStreams(); }, 4000);
           };
 
-          // Stream 4: Live Read & Delivery Receipts (~60 bytes, immune to device clock differences!)
-          liveReceiptStream = new EventSource(`${base}/readReceipts.json`);
-          const onRecEvent = (ev) => {
-            if (!ev || !ev.data) return;
-            addDownloadedBytes(ev.data.length);
-            try {
-              const payload = JSON.parse(ev.data);
-              if (payload && mergeRemoteReadReceipts(payload.data, payload.path || '/')) {
-                if (currentTab === 'chat') {
-                  const box = document.getElementById('chatMessagesBox');
-                  if (box) preserveChatScrollTop = box.scrollTop;
-                  renderAll();
-                }
-              }
-            } catch (e) {}
-          };
-          liveReceiptStream.addEventListener('put', onRecEvent);
-          liveReceiptStream.addEventListener('patch', onRecEvent);
-          liveReceiptStream.onerror = () => {
-            if (liveReceiptStream) { try { liveReceiptStream.close(); } catch (e) {} liveReceiptStream = null; }
-          };
-
-          // Stream 5: Direct WebRTC Audio/Video Call Signaling (~200ms ring!)
+          // Stream 4: Direct WebRTC Audio/Video Call Signaling (~200ms ring!)
+          // Keeping at most 4 SSE streams open prevents HTTP/1.1 6-socket pool starvation on slow mobile networks!
           liveCallStream = new EventSource(`${base}/rtcCall.json`);
           const onCallSignalEvent = (ev) => {
             if (!ev || !ev.data) return;
@@ -3555,36 +3560,6 @@
           liveCallStream.addEventListener('patch', onCallSignalEvent);
           liveCallStream.onerror = () => {
             if (liveCallStream) { try { liveCallStream.close(); } catch (e) {} liveCallStream = null; }
-          };
-
-          // Stream 6: Ephemeral Session-Only Arcade Chat
-          liveArcadeChatStream = new EventSource(`${base}/arcadeSessionChat.json`);
-          const onArcadeChatEv = (ev) => {
-            if (!ev || !ev.data) return;
-            try {
-              const payload = JSON.parse(ev.data);
-              const path = payload.path || '/';
-              const data = payload.data;
-              if (path === '/') {
-                if (!data) { arcadeSessionChat = []; renderArcadeChatFeedInPlace(); return; }
-                const arr = Object.values(data).filter(x => x && x.id && (Number(x.ts) || 0) >= arcadeSessionStartTs);
-                arr.sort((a, b) => (a.ts || 0) - (b.ts || 0));
-                arcadeSessionChat = arr.slice(-40);
-                renderArcadeChatFeedInPlace();
-              } else if (data && data.id && (Number(data.ts) || 0) >= arcadeSessionStartTs) {
-                if (!arcadeSessionChat.some(x => x.id === data.id)) {
-                  arcadeSessionChat.push(data);
-                  arcadeSessionChat.sort((a, b) => (a.ts || 0) - (b.ts || 0));
-                  if (arcadeSessionChat.length > 40) arcadeSessionChat = arcadeSessionChat.slice(-40);
-                  renderArcadeChatFeedInPlace();
-                }
-              }
-            } catch (e) {}
-          };
-          liveArcadeChatStream.addEventListener('put', onArcadeChatEv);
-          liveArcadeChatStream.addEventListener('patch', onArcadeChatEv);
-          liveArcadeChatStream.onerror = () => {
-            if (liveArcadeChatStream) { try { liveArcadeChatStream.close(); } catch (e) {} liveArcadeChatStream = null; }
           };
 
           sendMyPresence(true);
@@ -7777,6 +7752,7 @@
             ownSel.value = visionFilter === 'B' ? 'B' : (visionFilter === 'Shared' ? 'Shared' : (currentUser || 'A'));
           }
         }
+        if (id === 'gamesModal' && typeof startArcadeChatStream === 'function') startArcadeChatStream();
         if (id === 'cameraModal') {
           setCameraMode('photo');
           startLiveCam();
@@ -7785,7 +7761,41 @@
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
       }
 
-      function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); if (!document.querySelector('.modal-backdrop:not(.hidden)')) document.body.style.overflow = ''; }
+      function startArcadeChatStream() {
+        const base = getRoomBaseUrl();
+        if (!base || typeof EventSource === 'undefined' || liveArcadeChatStream) return;
+        try {
+          liveArcadeChatStream = new EventSource(`${base}/arcadeSessionChat.json`);
+          const onArcadeChatEv = (ev) => {
+            if (!ev || !ev.data) return;
+            try {
+              const payload = JSON.parse(ev.data);
+              const path = payload.path || '/';
+              const data = payload.data;
+              if (path === '/') {
+                if (!data) { arcadeSessionChat = []; renderArcadeChatFeedInPlace(); return; }
+                const arr = Object.values(data).filter(x => x && x.id && (Number(x.ts) || 0) >= arcadeSessionStartTs);
+                arr.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                arcadeSessionChat = arr.slice(-40);
+                renderArcadeChatFeedInPlace();
+              } else if (data && data.id && (Number(data.ts) || 0) >= arcadeSessionStartTs) {
+                if (!arcadeSessionChat.some(x => x.id === data.id)) {
+                  arcadeSessionChat.push(data);
+                  arcadeSessionChat.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                  if (arcadeSessionChat.length > 40) arcadeSessionChat = arcadeSessionChat.slice(-40);
+                  renderArcadeChatFeedInPlace();
+                }
+              }
+            } catch (e) {}
+          };
+          liveArcadeChatStream.addEventListener('put', onArcadeChatEv);
+          liveArcadeChatStream.addEventListener('patch', onArcadeChatEv);
+          liveArcadeChatStream.onerror = () => {
+            if (liveArcadeChatStream) { try { liveArcadeChatStream.close(); } catch (e) {} liveArcadeChatStream = null; }
+          };
+        } catch (e) {}
+      }
+      function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); if (id === 'gamesModal' && liveArcadeChatStream) { try { liveArcadeChatStream.close(); } catch (e) {} liveArcadeChatStream = null; } if (!document.querySelector('.modal-backdrop:not(.hidden)')) document.body.style.overflow = ''; }
 
       // Global Delegated Click Handler
       document.addEventListener('click', (e) => {
@@ -9239,7 +9249,7 @@
         const base = getRoomBaseUrl();
         if (!base) return loadPushRelayConfig();
         try {
-          const res = await fetchWithTimeout(`${base}/pushRelay.json`, {}, 4000);
+          const res = await fetchWithTimeout(`${base}/pushRelay.json`, {}, 12000);
           if (res.ok) {
             const remote = await res.json();
             if (remote && remote.url) {
@@ -9327,7 +9337,7 @@
         const base = getRoomBaseUrl();
         if (!base) return;
         try {
-          const res = await fetchWithTimeout(`${base}/rtcCall.json`, {}, 5000);
+          const res = await fetchWithTimeout(`${base}/rtcCall.json`, {}, 12000);
           if (!res.ok) return;
           const data = await res.json();
           if (data && typeof handleRtcSignalEvent === 'function') {
@@ -9345,7 +9355,7 @@
         }
         const partnerKey = getPartnerKey();
         try {
-          const res = await fetchWithTimeout(`${base}/fcmTokens/${partnerKey}.json`, {}, 4000);
+          const res = await fetchWithTimeout(`${base}/fcmTokens/${partnerKey}.json`, {}, 12000);
           if (!res.ok) return partnerFcmCache;
           const data = await res.json();
           if (data && data.token) {
