@@ -363,11 +363,9 @@
       position: relative;
       touch-action: pan-y;
       user-select: none;
-      content-visibility: auto;
-      contain-intrinsic-size: auto 62px;
     }
     .swipe-msg-inner {
-      will-change: transform;
+      transform: translateZ(0);
     }
     .swipe-reply-badge {
       position: absolute;
@@ -3012,9 +3010,7 @@
           const data = await res.json();
           if (data && mergeRemoteReadReceipts(data, '/')) {
             if (currentTab === 'chat') {
-              const box = document.getElementById('chatMessagesBox');
-              if (box) preserveChatScrollTop = box.scrollTop;
-              renderAll();
+              if (!updateChatTicksInPlace()) renderAll();
             }
           }
         } catch (e) {}
@@ -3125,10 +3121,8 @@
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             updateSyncUI();
             if (currentTab === 'chat') {
-          if (isUnlocked) updateMyReadReceipt(true);
-              const box = document.getElementById('chatMessagesBox');
-              if (box) preserveChatScrollTop = box.scrollTop;
-              renderAll();
+              if (isUnlocked) updateMyReadReceipt(true);
+              if (!updateChatTicksInPlace()) renderAll();
             }
             return true;
           }
@@ -3148,8 +3142,7 @@
         }
       }
 
-      function renderTickHtml(m, isMe) {
-        if (!isMe) return '';
+      function renderTickInnerHtml(m) {
         if (m._sending) {
           return '<span class="wa-tick wa-tick-sending" title="Sending...">🕒</span>';
         }
@@ -3163,6 +3156,27 @@
           return '<span class="wa-tick wa-tick-delivered" title="Delivered">✓✓</span>';
         }
         return '<span class="wa-tick wa-tick-sent" title="Sent">✓</span>';
+      }
+      function renderTickHtml(m, isMe) {
+        if (!isMe || !m || !m.id) return '';
+        return `<span data-msg-tick="${escapeHtml(m.id)}">${renderTickInnerHtml(m)}</span>`;
+      }
+      function updateChatTicksInPlace() {
+        const box = document.getElementById('chatMessagesBox');
+        if (!box) return false;
+        const byId = new Map((state.messages || []).filter(m => m && m.id).map(m => [m.id, m]));
+        let updated = false;
+        box.querySelectorAll('[data-msg-tick]').forEach(el => {
+          const m = byId.get(el.getAttribute('data-msg-tick'));
+          if (!m) return;
+          const nextHtml = renderTickInnerHtml(m);
+          if (el.innerHTML !== nextHtml) {
+            el.innerHTML = nextHtml;
+            updated = true;
+          }
+        });
+        if (updated) window._lastChatMsgsSig = box.innerHTML;
+        return true;
       }
 
       async function pushToCloud(partialKey = null) {
