@@ -59,14 +59,14 @@
     .wa-tick-read { color: #38BDF8; text-shadow: 0 0 6px rgba(56, 189, 248, 0.55); }
 
     :root {
-      --glass-alpha: 0.34;
-      --glass-strong-alpha: 0.50;
-      --glass-inset-alpha: 0.24;
-      --glass-pill-alpha: 0.32;
+      --glass-alpha: 0.22;
+      --glass-strong-alpha: 0.38;
+      --glass-inset-alpha: 0.16;
+      --glass-pill-alpha: 0.26;
       --glass-bg: rgba(255, 255, 255, var(--glass-alpha));
       --glass-bg-strong: rgba(255, 255, 255, var(--glass-strong-alpha));
-      --glass-border: rgba(255, 255, 255, 0.65);
-      --glass-shadow: 0 12px 32px -8px rgba(30, 41, 59, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.92);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-shadow: 0 14px 36px -10px rgba(30, 41, 59, 0.10), inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(255, 255, 255, 0.25);
     }
 
     html {
@@ -123,19 +123,19 @@
       transform: translateZ(0);
     }
     .orb-mint {
-      width: 560px; height: 560px;
-      top: -180px; left: -160px;
-      background: radial-gradient(circle, rgba(110, 231, 216, 0.56) 0%, rgba(167, 243, 208, 0.22) 42%, rgba(167, 243, 208, 0) 72%);
+      width: 580px; height: 580px;
+      top: -160px; left: -150px;
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.52) 0%, rgba(153, 246, 228, 0.28) 44%, rgba(167, 243, 208, 0) 74%);
     }
     .orb-violet {
-      width: 600px; height: 600px;
-      top: 12%; right: -200px;
-      background: radial-gradient(circle, rgba(165, 180, 252, 0.48) 0%, rgba(216, 180, 254, 0.18) 44%, rgba(216, 180, 254, 0) 72%);
+      width: 620px; height: 620px;
+      top: 10%; right: -180px;
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.48) 0%, rgba(196, 181, 253, 0.26) 46%, rgba(216, 180, 254, 0) 74%);
     }
     .orb-blush {
-      width: 560px; height: 560px;
-      bottom: -190px; left: 16%;
-      background: radial-gradient(circle, rgba(251, 207, 232, 0.54) 0%, rgba(254, 215, 170, 0.20) 44%, rgba(254, 215, 170, 0) 72%);
+      width: 580px; height: 580px;
+      bottom: -170px; left: 12%;
+      background: radial-gradient(circle, rgba(244, 114, 182, 0.44) 0%, rgba(251, 207, 232, 0.28) 46%, rgba(254, 215, 170, 0) 74%);
     }
 
     /* Hardware-Tuned Liquid Glass Surfaces (crisp glass without scroll jank) */
@@ -229,23 +229,98 @@
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
     }
     html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-    /* Eliminate expensive Android WebView framebuffer readback from backdrop-filter blur while keeping Liquid Glass sheen */
+    /* True Translucent Liquid Glass on Mobile (lightweight GPU blur on panels, zero blur on chat scroll) */
     @media (max-width: 1024px), (hover: none) {
-      .glass-card, .glass-strong, .glass-pill,
-      .glass-tint-mint, .glass-tint-blush, .glass-tint-violet,
-      .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl,
-      #chatHeaderBar, #chatForm, #voiceRecBar, .modal-backdrop {
+      .modal-backdrop, #chatMessagesBox {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
       }
-      .glass-card { background: rgba(255, 255, 255, 0.84); box-shadow: 0 6px 18px -6px rgba(30, 41, 59, 0.08), inset 0 1px 0 rgba(255,255,255,0.95); }
-      .glass-strong { background: rgba(255, 255, 255, 0.94); box-shadow: 0 10px 24px -8px rgba(30, 41, 59, 0.12), inset 0 1px 0 rgba(255,255,255,0.98); }
-      .glass-pill { background: rgba(255, 255, 255, 0.90); box-shadow: 0 2px 8px -3px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255,255,255,0.95); }
-      .glass-tint-mint { background: linear-gradient(145deg, rgba(255,255,255,0.92), rgba(204,251,241,0.88)); }
-      .glass-tint-blush { background: linear-gradient(145deg, rgba(255,255,255,0.92), rgba(252,231,243,0.90)); }
-      .glass-tint-violet { background: linear-gradient(145deg, rgba(254,226,236,0.90), rgba(237,233,254,0.92), rgba(224,242,254,0.90)); }
-      #chatHeaderBar, #chatForm { background: rgba(255, 255, 255, 0.92); }
-      .modal-backdrop { background: rgba(15, 23, 42, 0.48); }
+      .glass-card {
+        background: rgba(255, 255, 255, var(--glass-alpha, 0.24));
+        backdrop-filter: blur(10px) saturate(165%);
+        -webkit-backdrop-filter: blur(10px) saturate(165%);
+        border: 1px solid rgba(255, 255, 255, 0.72);
+        box-shadow: 0 10px 28px -8px rgba(30, 41, 59, 0.11), inset 0 1.5px 1px rgba(255, 255, 255, 0.94);
+      }
+      .glass-strong {
+        background: rgba(255, 255, 255, var(--glass-strong-alpha, 0.42));
+        backdrop-filter: blur(14px) saturate(175%);
+        -webkit-backdrop-filter: blur(14px) saturate(175%);
+        border: 1px solid rgba(255, 255, 255, 0.84);
+        box-shadow: 0 14px 32px -10px rgba(30, 41, 59, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.98);
+      }
+      .glass-pill {
+        background: rgba(255, 255, 255, var(--glass-pill-alpha, 0.28));
+        backdrop-filter: blur(8px) saturate(155%);
+        -webkit-backdrop-filter: blur(8px) saturate(155%);
+        border: 1px solid rgba(255, 255, 255, 0.76);
+        box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.92);
+      }
+      .glass-tint-mint {
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.30), rgba(153, 246, 228, 0.24));
+        backdrop-filter: blur(10px) saturate(165%);
+        -webkit-backdrop-filter: blur(10px) saturate(165%);
+        border: 1px solid rgba(255, 255, 255, 0.78);
+      }
+      .glass-tint-blush {
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.30), rgba(251, 207, 232, 0.26));
+        backdrop-filter: blur(10px) saturate(165%);
+        -webkit-backdrop-filter: blur(10px) saturate(165%);
+        border: 1px solid rgba(255, 255, 255, 0.78);
+      }
+      .glass-tint-violet {
+        background: linear-gradient(145deg, rgba(254, 215, 226, 0.28), rgba(196, 181, 253, 0.28), rgba(165, 243, 252, 0.24));
+        backdrop-filter: blur(10px) saturate(165%);
+        -webkit-backdrop-filter: blur(10px) saturate(165%);
+        border: 1px solid rgba(255, 255, 255, 0.78);
+      }
+      #chatHeaderBar, #chatForm {
+        background: rgba(255, 255, 255, 0.44);
+        backdrop-filter: blur(12px) saturate(170%);
+        -webkit-backdrop-filter: blur(12px) saturate(170%);
+      }
+      .modal-backdrop { background: rgba(15, 23, 42, 0.38); }
+      .modal-backdrop .glass-strong { background: rgba(255, 255, 255, 0.72); }
+    }
+
+    /* Smooth GPU-Composited Directional Tab Sliding Animations */
+    @keyframes tabSlideInRight {
+      0% { opacity: 0.12; transform: translate3d(38%, 0, 0) scale(0.985); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes tabSlideInLeft {
+      0% { opacity: 0.12; transform: translate3d(-38%, 0, 0) scale(0.985); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .tab-slide-left {
+      animation: tabSlideInRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+    .tab-slide-right {
+      animation: tabSlideInLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+    .tab-slide-left .animate-in,
+    .tab-slide-right .animate-in {
+      animation: none !important;
+    }
+    #mobNavSlider {
+      position: absolute;
+      top: 6px;
+      left: 0;
+      height: calc(100% - 12px - max(0px, env(safe-area-inset-bottom) - 0.5rem));
+      border-radius: 1.1rem;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.20), rgba(45, 212, 191, 0.20));
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 6px 18px -6px rgba(99, 102, 241, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      will-change: transform, width;
+    }
+    #mobileNav > button {
+      position: relative;
+      z-index: 1;
     }
     .chat-bubble:active {
       transform: scale(0.985);
@@ -546,6 +621,10 @@
         <i data-lucide="sparkles" class="w-4 h-4"></i>
         <span>Vision Board</span>
       </button>
+      <button data-nav="games" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+        <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+        <span>Games &amp; Fun</span>
+      </button>
     </nav>
 
     <div class="p-3.5 border-t border-white/60 space-y-2.5">
@@ -686,6 +765,7 @@
 
   <!-- Floating Mobile Bottom Navigation -->
   <nav class="md:hidden fixed bottom-2 inset-x-2.5 z-30 glass-strong rounded-3xl px-1.5 pt-2 safe-bottom flex items-center justify-around" id="mobileNav">
+    <div id="mobNavSlider" class="opacity-0"></div>
     <button data-nav="home" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-2xl text-[10px] font-semibold transition-all">
       <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
       <span>Home</span>
@@ -797,6 +877,9 @@
         </button>
         <button data-nav="vision" data-close-modal="moreNavModal" class="flex items-center gap-2.5 p-3.5 rounded-2xl glass-pill text-sm font-bold text-slate-800">
           <i data-lucide="sparkles" class="w-4 h-4 text-pink-600"></i> Vision Board
+        </button>
+        <button data-nav="games" data-close-modal="moreNavModal" class="flex items-center gap-2.5 p-3.5 rounded-2xl glass-pill text-sm font-bold text-slate-800">
+          <i data-lucide="gamepad-2" class="w-4 h-4 text-indigo-600"></i> Games &amp; Fun
         </button>
         <button data-open-modal="settingsModal" data-close-modal="moreNavModal" class="flex items-center gap-2.5 p-3.5 rounded-2xl glass-pill text-sm font-bold text-slate-800">
           <i data-lucide="settings" class="w-4 h-4 text-slate-600"></i> Settings &amp; Data
@@ -1935,7 +2018,7 @@
       }
 
       const SYNC_ARRAY_SECTIONS = ['messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'activity'];
-      const SYNC_ALL_SECTIONS = ['profiles', 'authConfig', 'e2eeBundle', 'readReceipts', 'messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'activity', 'activeCall'];
+      const SYNC_ALL_SECTIONS = ['profiles', 'authConfig', 'e2eeBundle', 'readReceipts', 'messages', 'timetable', 'exams', 'examTargets', 'dailyActivities', 'plans', 'events', 'goals', 'visionBoard', 'customPacks', 'games', 'activity', 'activeCall'];
 
       let localSaveTimer = null;
       function flushLocalSaveNow() {
@@ -3612,7 +3695,7 @@
 
         const tabTitles = {
           home: 'Dashboard', chat: 'Chat & Call', timetable: 'Timetable', exams: 'Competitive Exam Prep',
-          daily: 'Daily Activity Tracker', plans: 'Shared Plans', events: 'Event Planner', goals: 'Goals & Targets'
+          daily: 'Daily Activity Tracker', plans: 'Shared Plans', events: 'Event Planner', goals: 'Goals & Targets', vision: 'Vision Board', games: 'Games & Fun'
         };
         document.getElementById('desktopPageTitle').textContent = tabTitles[currentTab] || 'Dashboard';
         document.getElementById('mobileHeaderSubtitle').textContent = tabTitles[currentTab] || 'Dashboard';
@@ -5098,6 +5181,1058 @@
       }
 
       // VIEW 9: PERSONAL & COUPLE VISION BOARD (Photos + Visions)
+
+      // =========================================================================
+      // COUPLE'S ARCADE — 9 LIVE GAMES & HEAD-TO-HEAD SCOREBOARD
+      // =========================================================================
+      let activeGameTab = 'ttt'; // 'ttt' | 'c4' | 'dots' | 'reflex' | 'memory' | 'wordle' | 'math' | 'g2048' | 'draw'
+
+      // Local interactive state for Reflex Duel
+      let reflexPhase = 'idle'; // 'idle' | 'waiting' | 'go' | 'result' | 'early'
+      let reflexTimer = null;
+      let reflexStartTs = 0;
+      let reflexLastMs = 0;
+
+      // Local interactive state for Memory Match
+      const MEM_EMOJIS = ['💖', '🌹', '🎧', '☕', '✈️', '🌙', '🍓', '🏆'];
+      let memCards = [];
+      let memFlipped = [];
+      let memLocked = false;
+      let memMoves = 0;
+      let memStartTs = 0;
+      let memElapsedSec = 0;
+      let memTimerInt = null;
+      let memWon = false;
+
+      // Local interactive state for Unlimited Wordle Duel (4, 5, 6, 7 letters)
+      const WORDLE_BANK = {
+        4: [
+          'LOVE','STAR','MOON','ROSE','SONG','HUGS','KISS','HOME','BLUE','GOLD',
+          'WISH','GLOW','WARM','PURE','HOPE','KIND','GIFT','COZY','CALM','BEAT',
+          'WAVE','SAND','RAIN','SNOW','FIRE','WIND','LAKE','TREE','LEAF','BIRD',
+          'CAKE','MINT','LIME','PLUM','PEAR','BOOK','MIND','GAME','PLAY','WINS'
+        ],
+        5: [
+          'HEART','SMILE','DREAM','PEACE','LIGHT','SPARK','SWEET','CHARM','BLOOM','STARS',
+          'HONEY','CLOUD','MUSIC','DANCE','LAUGH','TRUST','SHINE','GRACE','BLISS','MAGIC',
+          'BEACH','SUNNY','RIVER','OCEAN','FLAME','PEARL','CROWN','LUCKY','BRAVE','HAPPY',
+          'QUIET','FRESH','SMART','FOCUS','SOLVE','STUDY','BRAIN','PRIZE','GLORY','ANGEL',
+          'BERRY','MANGO','COCOA','PIZZA','LATTE','CANDY','SUGAR','CHILL','COAST','TRAIL',
+          'HOUSE','CABIN','TRAIN','PLANE','GLOBE','MOVIE','STORY','FRAME','BRUSH','PAINT'
+        ],
+        6: [
+          'SUNSET','LOVELY','BRIGHT','GENTLE','CUDDLE','FLOWER','GOLDEN','HEAVEN','JOYFUL','MEMORY',
+          'SECRET','SILENT','SPIRIT','SUMMER','TENDER','WONDER','COFFEE','COOKIE','MUFFIN','ORANGE',
+          'PLANET','SILVER','STREAM','BREEZE','CANDLE','CASTLE','ISLAND','GARDEN','FOREST','MEADOW',
+          'PUZZLE','RIDDLE','TROPHY','VICTOR','WINNER','FRIEND','COUPLE','ALWAYS','TRAVEL'
+        ],
+        7: [
+          'FOREVER','ROMANCE','SUNRISE','RAINBOW','HARMONY','BLOSSOM','DIAMOND','PASSION','PROMISE','SMILING',
+          'DREAMER','JOURNEY','MYSTERY','SPARKLE','FORTUNE','PERFECT','MORNING','EVENING','WEEKEND','HOLIDAY',
+          'DESSERT','PANCAKE','BROWNIE','CUPCAKE','CARAMEL','BALLOON','LANTERN','CONCERT','GALLERY','VICTORY'
+        ]
+      };
+      let wordleInput = '';
+
+      // Local interactive state for Quick Math Sprint (30s)
+      let mathRunning = false;
+      let mathTimeLeft = 30;
+      let mathTimerInt = null;
+      let mathScore = 0;
+      let mathQuestion = { text: '', ans: 0, opts: [] };
+
+      // Local interactive state for 2048 High-Score Battle
+      let g2048Grid = [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0];
+      let g2048Score = 0;
+      let g2048Over = false;
+      let g2048TouchStart = null;
+
+      // Local interactive state for Draw & Guess
+      const DRAW_WORDS = [
+        'Coffee Cup', 'Sunset Beach', 'Heart Balloon', 'Pizza Slice', 'Ice Cream',
+        'Mountain Cabin', 'Airplane', 'Guitar', 'Rainbow', 'Birthday Cake',
+        'Butterfly', 'Camera', 'Umbrella', 'Bicycle', 'Starry Night',
+        'Puppy', 'Crown', 'Lighthouse', 'Diamond Ring', 'Headphones'
+      ];
+      let drawColor = '#1E293B';
+      let drawSize = 5;
+      let drawGuessInput = '';
+
+      function getTodayKeyStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function pickWordleTarget(len, roundNum = 1) {
+        const pool = WORDLE_BANK[len] || WORDLE_BANK[5];
+        const seedStr = `${getTodayKeyStr()}_${len}_${roundNum}`;
+        let h = 0;
+        for (let i = 0; i < seedStr.length; i++) h = (h * 33 + seedStr.charCodeAt(i)) >>> 0;
+        return pool[h % pool.length];
+      }
+
+      function ensureGamesState() {
+        if (!state.games || typeof state.games !== 'object') state.games = {};
+        if (!state.games.ttt) {
+          state.games.ttt = { board: ['', '', '', '', '', '', '', '', ''], turn: 'A', winner: '', winLine: [], scores: { A: 0, B: 0, draws: 0 } };
+        }
+        if (!Array.isArray(state.games.ttt.board) || state.games.ttt.board.length !== 9) {
+          state.games.ttt.board = ['', '', '', '', '', '', '', '', ''];
+        }
+        if (!state.games.ttt.scores) state.games.ttt.scores = { A: 0, B: 0, draws: 0 };
+
+        // Connect Four (resizable cols x rows, default 7x6)
+        if (!state.games.c4) {
+          state.games.c4 = { cols: 7, rows: 6, board: Array(42).fill(''), turn: 'A', winner: '', winCells: [], scores: { A: 0, B: 0, draws: 0 } };
+        }
+        const c4Cols = Math.min(10, Math.max(6, Number(state.games.c4.cols) || 7));
+        const c4Rows = Math.min(8, Math.max(5, Number(state.games.c4.rows) || 6));
+        state.games.c4.cols = c4Cols; state.games.c4.rows = c4Rows;
+        if (!Array.isArray(state.games.c4.board) || state.games.c4.board.length !== c4Cols * c4Rows) {
+          state.games.c4.board = Array(c4Cols * c4Rows).fill('');
+        }
+        if (!state.games.c4.scores) state.games.c4.scores = { A: 0, B: 0, draws: 0 };
+
+        // Dots & Boxes (resizable size N x N boxes, 3..7, default 4x4)
+        if (!state.games.dots) {
+          state.games.dots = { size: 4, h: Array(20).fill(''), v: Array(20).fill(''), boxes: Array(16).fill(''), turn: 'A', winner: '', scores: { A: 0, B: 0, draws: 0 } };
+        }
+        const dSize = Math.min(7, Math.max(3, Number(state.games.dots.size) || 4));
+        state.games.dots.size = dSize;
+        if (!Array.isArray(state.games.dots.h) || state.games.dots.h.length !== (dSize + 1) * dSize) state.games.dots.h = Array((dSize + 1) * dSize).fill('');
+        if (!Array.isArray(state.games.dots.v) || state.games.dots.v.length !== dSize * (dSize + 1)) state.games.dots.v = Array(dSize * (dSize + 1)).fill('');
+        if (!Array.isArray(state.games.dots.boxes) || state.games.dots.boxes.length !== dSize * dSize) state.games.dots.boxes = Array(dSize * dSize).fill('');
+        if (!state.games.dots.scores) state.games.dots.scores = { A: 0, B: 0, draws: 0 };
+
+        // Reflex & Memory
+        if (!state.games.reflex) state.games.reflex = { best: { A: null, B: null }, last: { A: null, B: null } };
+        if (!state.games.reflex.best) state.games.reflex.best = { A: null, B: null };
+        if (!state.games.reflex.last) state.games.reflex.last = { A: null, B: null };
+        if (!state.games.memory) state.games.memory = { bestTime: { A: null, B: null }, bestMoves: { A: null, B: null } };
+        if (!state.games.memory.bestTime) state.games.memory.bestTime = { A: null, B: null };
+        if (!state.games.memory.bestMoves) state.games.memory.bestMoves = { A: null, B: null };
+
+        // Unlimited Wordle Duel (configurable length 4..7 & attempts 4..10)
+        if (!state.games.wordle) {
+          state.games.wordle = {
+            round: 1,
+            wordLen: 5,
+            maxAttempts: 6,
+            target: pickWordleTarget(5, 1),
+            wins: { A: 0, B: 0 },
+            A: { guesses: [], status: 'playing' },
+            B: { guesses: [], status: 'playing' }
+          };
+        }
+        const wd = state.games.wordle;
+        wd.wordLen = Math.min(7, Math.max(4, Number(wd.wordLen) || 5));
+        wd.maxAttempts = Math.min(10, Math.max(4, Number(wd.maxAttempts) || 6));
+        wd.round = Math.max(1, Number(wd.round) || 1);
+        if (!wd.target || wd.target.length !== wd.wordLen) wd.target = pickWordleTarget(wd.wordLen, wd.round);
+        if (!wd.wins) wd.wins = { A: 0, B: 0 };
+        if (!wd.A) wd.A = { guesses: [], status: 'playing' };
+        if (!wd.B) wd.B = { guesses: [], status: 'playing' };
+
+        // Quick Math Sprint
+        if (!state.games.math) state.games.math = { best: { A: 0, B: 0 }, last: { A: 0, B: 0 } };
+        if (!state.games.math.best) state.games.math.best = { A: 0, B: 0 };
+        if (!state.games.math.last) state.games.math.last = { A: 0, B: 0 };
+
+        // 2048 Battle
+        if (!state.games.g2048) state.games.g2048 = { best: { A: 0, B: 0 }, last: { A: 0, B: 0 } };
+        if (!state.games.g2048.best) state.games.g2048.best = { A: 0, B: 0 };
+        if (!state.games.g2048.last) state.games.g2048.last = { A: 0, B: 0 };
+
+        // Draw & Guess
+        if (!state.games.draw) {
+          state.games.draw = { drawer: 'A', word: 'Coffee Cup', img: '', status: 'drawing', lastGuess: '', winner: '', scores: { A: 0, B: 0 } };
+        }
+        if (!state.games.draw.scores) state.games.draw.scores = { A: 0, B: 0 };
+
+        return state.games;
+      }
+
+      // ---- 1. TIC-TAC-TOE ----
+      function checkTttWinner(b) {
+        const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        for (const line of lines) {
+          const [a, c, d] = line;
+          if (b[a] && b[a] === b[c] && b[a] === b[d]) return { winner: b[a], line };
+        }
+        if (b.every(x => x)) return { winner: 'draw', line: [] };
+        return { winner: '', line: [] };
+      }
+      function handleTttMove(idx) {
+        const g = ensureGamesState(), t = g.ttt;
+        if (t.winner || t.board[idx]) return;
+        if (t.turn !== currentUser) { showToast(`It's ${getName(t.turn)}'s turn!`, 'default'); return; }
+        t.board[idx] = currentUser;
+        const res = checkTttWinner(t.board);
+        if (res.winner) {
+          t.winner = res.winner; t.winLine = res.line;
+          if (res.winner === 'draw') t.scores.draws = (t.scores.draws || 0) + 1;
+          else { t.scores[res.winner] = (t.scores[res.winner] || 0) + 1; fireConfetti(); showToast(`${getName(res.winner)} wins Tic-Tac-Toe! 🎉`, 'success'); }
+        } else t.turn = currentUser === 'A' ? 'B' : 'A';
+        saveState(false, 'games'); renderAll();
+      }
+      function resetTttBoard() {
+        const g = ensureGamesState();
+        const nextStarter = g.ttt.winner === 'A' ? 'B' : (g.ttt.winner === 'B' ? 'A' : (g.ttt.turn === 'A' ? 'B' : 'A'));
+        g.ttt.board = ['', '', '', '', '', '', '', '', '']; g.ttt.winner = ''; g.ttt.winLine = []; g.ttt.turn = nextStarter;
+        saveState(false, 'games'); renderAll();
+      }
+
+      // ---- 2. CONNECT FOUR (Resizable 6x5 .. 10x8) ----
+      const C4_PRESETS = [
+        { cols: 6, rows: 5, label: '6×5' },
+        { cols: 7, rows: 6, label: '7×6' },
+        { cols: 8, rows: 7, label: '8×7' },
+        { cols: 9, rows: 7, label: '9×7' },
+        { cols: 10, rows: 8, label: '10×8' }
+      ];
+      function checkC4Winner(b, cols = 7, rows = 6) {
+        const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const p = b[r * cols + c];
+            if (!p) continue;
+            for (const [dc, dr] of dirs) {
+              const cells = [r * cols + c];
+              for (let k = 1; k < 4; k++) {
+                const nc = c + dc * k, nr = r + dr * k;
+                if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) break;
+                if (b[nr * cols + nc] !== p) break;
+                cells.push(nr * cols + nc);
+              }
+              if (cells.length === 4) return { winner: p, cells };
+            }
+          }
+        }
+        if (b.every(x => x)) return { winner: 'draw', cells: [] };
+        return { winner: '', cells: [] };
+      }
+      function handleC4Drop(col) {
+        const g = ensureGamesState(), c4 = g.c4;
+        const cols = c4.cols || 7, rows = c4.rows || 6;
+        if (c4.winner) return;
+        if (c4.turn !== currentUser) { showToast(`It's ${getName(c4.turn)}'s turn!`, 'default'); return; }
+        let targetIdx = -1;
+        for (let r = rows - 1; r >= 0; r--) {
+          if (!c4.board[r * cols + col]) { targetIdx = r * cols + col; break; }
+        }
+        if (targetIdx < 0) { showToast('Column is full!', 'default'); return; }
+        c4.board[targetIdx] = currentUser;
+        const res = checkC4Winner(c4.board, cols, rows);
+        if (res.winner) {
+          c4.winner = res.winner; c4.winCells = res.cells;
+          if (res.winner === 'draw') c4.scores.draws = (c4.scores.draws || 0) + 1;
+          else { c4.scores[res.winner] = (c4.scores[res.winner] || 0) + 1; fireConfetti(); showToast(`${getName(res.winner)} wins Connect Four! 🔴🟡`, 'success'); }
+        } else c4.turn = currentUser === 'A' ? 'B' : 'A';
+        saveState(false, 'games'); renderAll();
+      }
+      function resetC4Board() {
+        const g = ensureGamesState();
+        const cols = g.c4.cols || 7, rows = g.c4.rows || 6;
+        const nextStarter = g.c4.winner === 'A' ? 'B' : (g.c4.winner === 'B' ? 'A' : (g.c4.turn === 'A' ? 'B' : 'A'));
+        g.c4.board = Array(cols * rows).fill(''); g.c4.winner = ''; g.c4.winCells = []; g.c4.turn = nextStarter;
+        saveState(false, 'games'); renderAll();
+      }
+      function stepC4Size(delta) {
+        const g = ensureGamesState();
+        const curIdx = Math.max(0, C4_PRESETS.findIndex(p => p.cols === (g.c4.cols || 7) && p.rows === (g.c4.rows || 6)));
+        const nextIdx = Math.min(C4_PRESETS.length - 1, Math.max(0, curIdx + delta));
+        if (nextIdx === curIdx) return;
+        const preset = C4_PRESETS[nextIdx];
+        g.c4.cols = preset.cols; g.c4.rows = preset.rows;
+        g.c4.board = Array(preset.cols * preset.rows).fill('');
+        g.c4.winner = ''; g.c4.winCells = [];
+        saveState(false, 'games'); renderAll();
+      }
+
+      // ---- 3. DOTS & BOXES (Resizable 3x3 .. 7x7 boxes) ----
+      function handleDotsEdge(type, idx) {
+        const g = ensureGamesState(), db = g.dots, n = db.size || 4;
+        if (db.winner) return;
+        if (db.turn !== currentUser) { showToast(`It's ${getName(db.turn)}'s turn!`, 'default'); return; }
+        if (type === 'h') {
+          if (db.h[idx]) return;
+          db.h[idx] = currentUser;
+        } else {
+          if (db.v[idx]) return;
+          db.v[idx] = currentUser;
+        }
+        let claimed = 0;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const bIdx = r * n + c;
+            if (db.boxes[bIdx]) continue;
+            const top = db.h[r * n + c];
+            const bot = db.h[(r + 1) * n + c];
+            const left = db.v[r * (n + 1) + c];
+            const right = db.v[r * (n + 1) + c + 1];
+            if (top && bot && left && right) {
+              db.boxes[bIdx] = currentUser;
+              claimed++;
+            }
+          }
+        }
+        if (db.boxes.every(x => x)) {
+          const cntA = db.boxes.filter(x => x === 'A').length;
+          const cntB = db.boxes.filter(x => x === 'B').length;
+          db.winner = cntA > cntB ? 'A' : (cntB > cntA ? 'B' : 'draw');
+          if (db.winner === 'draw') db.scores.draws = (db.scores.draws || 0) + 1;
+          else { db.scores[db.winner] = (db.scores[db.winner] || 0) + 1; fireConfetti(); showToast(`${getName(db.winner)} wins Dots & Boxes (${cntA}-${cntB})! 🟦`, 'success'); }
+        } else if (claimed === 0) {
+          db.turn = currentUser === 'A' ? 'B' : 'A';
+        } else {
+          showToast(`Box claimed! Extra turn ✨`, 'success');
+        }
+        saveState(false, 'games'); renderAll();
+      }
+      function resetDotsBoard() {
+        const g = ensureGamesState(), n = g.dots.size || 4;
+        const nextStarter = g.dots.winner === 'A' ? 'B' : (g.dots.winner === 'B' ? 'A' : (g.dots.turn === 'A' ? 'B' : 'A'));
+        g.dots.h = Array((n + 1) * n).fill(''); g.dots.v = Array(n * (n + 1)).fill(''); g.dots.boxes = Array(n * n).fill('');
+        g.dots.winner = ''; g.dots.turn = nextStarter;
+        saveState(false, 'games'); renderAll();
+      }
+      function stepDotsSize(delta) {
+        const g = ensureGamesState();
+        const nextN = Math.min(7, Math.max(3, (g.dots.size || 4) + delta));
+        if (nextN === (g.dots.size || 4)) return;
+        g.dots.size = nextN;
+        g.dots.h = Array((nextN + 1) * nextN).fill('');
+        g.dots.v = Array(nextN * (nextN + 1)).fill('');
+        g.dots.boxes = Array(nextN * nextN).fill('');
+        g.dots.winner = '';
+        saveState(false, 'games'); renderAll();
+      }
+
+      // ---- 4. REFLEX DUEL ----
+      function handleReflexTap() {
+        const g = ensureGamesState();
+        if (reflexPhase === 'idle' || reflexPhase === 'result' || reflexPhase === 'early') {
+          clearTimeout(reflexTimer);
+          reflexPhase = 'waiting'; renderAll();
+          const delay = 1400 + Math.floor(Math.random() * 2400);
+          reflexTimer = setTimeout(() => { reflexPhase = 'go'; reflexStartTs = performance.now(); renderAll(); }, delay);
+          return;
+        }
+        if (reflexPhase === 'waiting') { clearTimeout(reflexTimer); reflexPhase = 'early'; renderAll(); return; }
+        if (reflexPhase === 'go') {
+          const ms = Math.max(80, Math.round(performance.now() - reflexStartTs));
+          reflexLastMs = ms; reflexPhase = 'result';
+          g.reflex.last[currentUser] = ms;
+          const prevBest = g.reflex.best[currentUser];
+          if (!prevBest || ms < prevBest) {
+            g.reflex.best[currentUser] = ms;
+            const otherBest = g.reflex.best[getPartnerKey()];
+            if (!otherBest || ms < otherBest) fireConfetti();
+            showToast(`New personal best: ${ms} ms! ⚡`, 'success');
+          }
+          saveState(false, 'games'); renderAll();
+        }
+      }
+
+      // ---- 5. MEMORY MATCH ----
+      function initMemoryGame() {
+        clearInterval(memTimerInt); memTimerInt = null;
+        memCards = [...MEM_EMOJIS, ...MEM_EMOJIS]
+          .map(e => ({ e, sort: Math.random() })).sort((a, b) => a.sort - b.sort)
+          .map((item, i) => ({ id: i, emoji: item.e, matched: false }));
+        memFlipped = []; memLocked = false; memMoves = 0; memStartTs = 0; memElapsedSec = 0; memWon = false;
+      }
+      function handleMemFlip(idx) {
+        if (memLocked || memWon) return;
+        const card = memCards[idx];
+        if (!card || card.matched || memFlipped.includes(idx)) return;
+        if (!memStartTs) {
+          memStartTs = Date.now();
+          memTimerInt = setInterval(() => {
+            if (currentTab === 'games' && activeGameTab === 'memory' && !memWon && memStartTs) {
+              memElapsedSec = Math.floor((Date.now() - memStartTs) / 1000);
+              const tEl = document.getElementById('memTimerLabel');
+              if (tEl) tEl.textContent = `${memElapsedSec}s`;
+            }
+          }, 500);
+        }
+        memFlipped.push(idx);
+        if (memFlipped.length === 2) {
+          memMoves++;
+          const [i1, i2] = memFlipped;
+          if (memCards[i1].emoji === memCards[i2].emoji) {
+            memCards[i1].matched = true; memCards[i2].matched = true; memFlipped = [];
+            if (memCards.every(c => c.matched)) {
+              memWon = true; clearInterval(memTimerInt);
+              memElapsedSec = Math.max(1, Math.round((Date.now() - memStartTs) / 1000));
+              const g = ensureGamesState();
+              if (!g.memory.bestTime[currentUser] || memElapsedSec < g.memory.bestTime[currentUser]) g.memory.bestTime[currentUser] = memElapsedSec;
+              if (!g.memory.bestMoves[currentUser] || memMoves < g.memory.bestMoves[currentUser]) g.memory.bestMoves[currentUser] = memMoves;
+              fireConfetti(); showToast(`Matched all pairs in ${memElapsedSec}s (${memMoves} moves)! 🧠`, 'success');
+              saveState(false, 'games');
+            }
+          } else {
+            memLocked = true; renderAll();
+            setTimeout(() => { memFlipped = []; memLocked = false; if (currentTab === 'games' && activeGameTab === 'memory') renderAll(); }, 650);
+            return;
+          }
+        }
+        renderAll();
+      }
+
+      // ---- 6. UNLIMITED WORDLE DUEL ----
+      function evalWordleGuess(guess, target) {
+        const len = target.length;
+        const res = Array(len).fill('absent');
+        const counts = {};
+        for (let i = 0; i < len; i++) {
+          if (guess[i] === target[i]) res[i] = 'correct';
+          else counts[target[i]] = (counts[target[i]] || 0) + 1;
+        }
+        for (let i = 0; i < len; i++) {
+          if (res[i] === 'correct') continue;
+          if (counts[guess[i]] > 0) { res[i] = 'present'; counts[guess[i]]--; }
+        }
+        return res;
+      }
+      function startNextWordleRound(newLen = null, newMax = null) {
+        const g = ensureGamesState(), wd = g.wordle;
+        const len = newLen !== null ? Math.min(7, Math.max(4, newLen)) : (wd.wordLen || 5);
+        const maxAtt = newMax !== null ? Math.min(10, Math.max(4, newMax)) : (wd.maxAttempts || 6);
+        wd.wordLen = len;
+        wd.maxAttempts = maxAtt;
+        if (newLen !== null || newMax === null) {
+          wd.round = (wd.round || 1) + 1;
+          const pool = WORDLE_BANK[len] || WORDLE_BANK[5];
+          let nextW = pool[Math.floor(Math.random() * pool.length)];
+          if (pool.length > 1 && nextW === wd.target) nextW = pool[(pool.indexOf(nextW) + 1) % pool.length];
+          wd.target = nextW;
+          wd.A = { guesses: [], status: 'playing' };
+          wd.B = { guesses: [], status: 'playing' };
+          wordleInput = '';
+        } else {
+          // Only maxAttempts changed; re-evaluate active playing/lost status if needed
+          ['A', 'B'].forEach(u => {
+            if (wd[u].status === 'lost' && wd[u].guesses.length < maxAtt) wd[u].status = 'playing';
+            else if (wd[u].status === 'playing' && wd[u].guesses.length >= maxAtt) wd[u].status = 'lost';
+          });
+        }
+        saveState(false, 'games'); renderAll();
+      }
+      function handleWordleKey(k) {
+        const g = ensureGamesState(), wd = g.wordle, me = wd[currentUser];
+        const len = wd.wordLen || 5, maxAtt = wd.maxAttempts || 6;
+        if (!me || me.status !== 'playing') return;
+        if (k === 'BACK') { wordleInput = wordleInput.slice(0, -1); renderAll(); return; }
+        if (k === 'ENTER') {
+          if (wordleInput.length < len) { showToast(`Enter a ${len}-letter word`, 'default'); return; }
+          const target = wd.target || pickWordleTarget(len, wd.round || 1);
+          me.guesses.push(wordleInput);
+          if (wordleInput === target) {
+            me.status = 'won';
+            const other = wd[getPartnerKey()];
+            if (!other || other.status !== 'won' || me.guesses.length <= other.guesses.length) {
+              wd.wins[currentUser] = (wd.wins[currentUser] || 0) + 1;
+            }
+            fireConfetti();
+            showToast(`Solved Wordle #${wd.round} in ${me.guesses.length}/${maxAtt}! 🔤`, 'success');
+          } else if (me.guesses.length >= maxAtt) {
+            me.status = 'lost';
+            showToast(`Word was ${target} 😅`, 'default');
+          }
+          wordleInput = '';
+          saveState(false, 'games'); renderAll();
+          return;
+        }
+        if (/^[A-Z]$/.test(k) && wordleInput.length < len) {
+          wordleInput += k; renderAll();
+        }
+      }
+
+      // ---- 7. QUICK MATH SPRINT (30s) ----
+      function genMathQuestion() {
+        const ops = ['+', '-', '×', '÷'];
+        const op = ops[Math.floor(Math.random() * ops.length)];
+        let a, b, ans;
+        if (op === '+') { a = 12 + Math.floor(Math.random() * 68); b = 11 + Math.floor(Math.random() * 59); ans = a + b; }
+        else if (op === '-') { a = 35 + Math.floor(Math.random() * 65); b = 8 + Math.floor(Math.random() * (a - 9)); ans = a - b; }
+        else if (op === '×') { a = 4 + Math.floor(Math.random() * 14); b = 3 + Math.floor(Math.random() * 12); ans = a * b; }
+        else { b = 3 + Math.floor(Math.random() * 11); ans = 4 + Math.floor(Math.random() * 15); a = b * ans; }
+        const set = new Set([ans]);
+        while (set.size < 4) {
+          const delta = (Math.floor(Math.random() * 9) - 4) || 3;
+          const cand = Math.max(1, ans + delta);
+          set.add(cand);
+        }
+        const opts = Array.from(set).sort(() => Math.random() - 0.5);
+        mathQuestion = { text: `${a} ${op} ${b} = ?`, ans, opts };
+      }
+      function startMathSprint() {
+        clearInterval(mathTimerInt);
+        mathRunning = true; mathTimeLeft = 30; mathScore = 0;
+        genMathQuestion(); renderAll();
+        mathTimerInt = setInterval(() => {
+          mathTimeLeft--;
+          const el = document.getElementById('mathTimeBadge');
+          if (el) el.textContent = `${mathTimeLeft}s`;
+          if (mathTimeLeft <= 0) {
+            clearInterval(mathTimerInt); mathRunning = false;
+            const g = ensureGamesState();
+            g.math.last[currentUser] = mathScore;
+            if (mathScore > (g.math.best[currentUser] || 0)) {
+              g.math.best[currentUser] = mathScore;
+              fireConfetti(); showToast(`New Math Sprint High Score: ${mathScore}! 🧮`, 'success');
+            } else {
+              showToast(`Time's up! Score: ${mathScore}`, 'default');
+            }
+            saveState(false, 'games'); renderAll();
+          }
+        }, 1000);
+      }
+      function answerMathOption(val) {
+        if (!mathRunning) return;
+        if (Number(val) === mathQuestion.ans) mathScore++;
+        else mathScore = Math.max(0, mathScore - 1);
+        genMathQuestion(); renderAll();
+      }
+
+      // ---- 8. 2048 HIGH-SCORE BATTLE ----
+      function spawn2048Tile(grid) {
+        const empty = [];
+        for (let i = 0; i < 16; i++) if (!grid[i]) empty.push(i);
+        if (!empty.length) return false;
+        grid[empty[Math.floor(Math.random() * empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+        return true;
+      }
+      function init2048() {
+        g2048Grid = Array(16).fill(0); g2048Score = 0; g2048Over = false;
+        spawn2048Tile(g2048Grid); spawn2048Tile(g2048Grid);
+      }
+      function canMove2048(grid) {
+        for (let i = 0; i < 16; i++) {
+          if (!grid[i]) return true;
+          const r = Math.floor(i / 4), c = i % 4;
+          if (c < 3 && grid[i] === grid[i + 1]) return true;
+          if (r < 3 && grid[i] === grid[i + 4]) return true;
+        }
+        return false;
+      }
+      function move2048(dir) {
+        if (g2048Over) return;
+        if (g2048Grid.every(v => v === 0)) init2048();
+        let moved = false;
+        const next = [...g2048Grid];
+        const slideLine = (vals) => {
+          const nz = vals.filter(v => v > 0);
+          const out = [];
+          for (let i = 0; i < nz.length; i++) {
+            if (i + 1 < nz.length && nz[i] === nz[i + 1]) {
+              const merged = nz[i] * 2;
+              g2048Score += merged;
+              out.push(merged); i++;
+            } else out.push(nz[i]);
+          }
+          while (out.length < 4) out.push(0);
+          return out;
+        };
+        for (let i = 0; i < 4; i++) {
+          let idxs = [];
+          for (let j = 0; j < 4; j++) {
+            if (dir === 'left') idxs.push(i * 4 + j);
+            else if (dir === 'right') idxs.push(i * 4 + (3 - j));
+            else if (dir === 'up') idxs.push(j * 4 + i);
+            else idxs.push((3 - j) * 4 + i);
+          }
+          const line = idxs.map(k => next[k]);
+          const slid = slideLine(line);
+          for (let j = 0; j < 4; j++) {
+            if (next[idxs[j]] !== slid[j]) moved = true;
+            next[idxs[j]] = slid[j];
+          }
+        }
+        if (!moved) return;
+        g2048Grid = next;
+        spawn2048Tile(g2048Grid);
+        const g = ensureGamesState();
+        g.g2048.last[currentUser] = g2048Score;
+        if (g2048Score > (g.g2048.best[currentUser] || 0)) {
+          g.g2048.best[currentUser] = g2048Score;
+          saveState(false, 'games');
+        }
+        if (!canMove2048(g2048Grid)) {
+          g2048Over = true;
+          saveState(false, 'games');
+          showToast(`2048 Game Over! Score: ${g2048Score}`, 'default');
+        }
+        renderAll();
+      }
+
+      // ---- 9. DRAW & GUESS ----
+      function initDrawCanvas() {
+        const cvs = document.getElementById('drawGuessCanvas');
+        if (!cvs || cvs.dataset.bound === '1') return;
+        cvs.dataset.bound = '1';
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, cvs.width, cvs.height);
+        let drawing = false, lx = 0, ly = 0;
+        const getPos = (ev) => {
+          const rect = cvs.getBoundingClientRect();
+          const pt = ev.touches ? ev.touches[0] : ev;
+          return { x: (pt.clientX - rect.left) * (cvs.width / rect.width), y: (pt.clientY - rect.top) * (cvs.height / rect.height) };
+        };
+        const start = (ev) => {
+          ev.preventDefault();
+          drawing = true; const p = getPos(ev); lx = p.x; ly = p.y;
+          ctx.fillStyle = drawColor; ctx.beginPath(); ctx.arc(lx, ly, drawSize / 2, 0, Math.PI * 2); ctx.fill();
+        };
+        const move = (ev) => {
+          if (!drawing) return;
+          ev.preventDefault();
+          const p = getPos(ev);
+          ctx.strokeStyle = drawColor; ctx.lineWidth = drawSize; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(p.x, p.y); ctx.stroke();
+          lx = p.x; ly = p.y;
+        };
+        const end = () => { drawing = false; };
+        cvs.addEventListener('mousedown', start); cvs.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+        cvs.addEventListener('touchstart', start, { passive: false }); cvs.addEventListener('touchmove', move, { passive: false }); cvs.addEventListener('touchend', end);
+      }
+      function sendDrawingToPartner() {
+        const cvs = document.getElementById('drawGuessCanvas');
+        if (!cvs) return;
+        const g = ensureGamesState();
+        g.draw.img = cvs.toDataURL('image/webp', 0.65);
+        g.draw.status = 'guessing';
+        g.draw.winner = '';
+        g.draw.lastGuess = '';
+        saveState(false, 'games');
+        renderAll();
+        showToast(`Drawing sent to ${getName(getPartnerKey())}! 🎨`, 'success');
+      }
+      function submitDrawGuess() {
+        const g = ensureGamesState(), d = g.draw;
+        const raw = (document.getElementById('drawGuessField')?.value || drawGuessInput || '').trim();
+        if (!raw) return;
+        d.lastGuess = raw;
+        const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (norm(raw) === norm(d.word)) {
+          d.status = 'solved';
+          d.winner = currentUser;
+          d.scores[currentUser] = (d.scores[currentUser] || 0) + 1;
+          drawGuessInput = '';
+          fireConfetti();
+          showToast(`Correct! It was "${d.word}" 🎉`, 'success');
+        } else {
+          showToast('Not quite — try again! 🤔', 'default');
+        }
+        saveState(false, 'games'); renderAll();
+      }
+      function startNewDrawRound() {
+        const g = ensureGamesState(), d = g.draw;
+        const nextDrawer = d.drawer === 'A' ? 'B' : 'A';
+        let w = DRAW_WORDS[Math.floor(Math.random() * DRAW_WORDS.length)];
+        if (w === d.word) w = DRAW_WORDS[(DRAW_WORDS.indexOf(w) + 1) % DRAW_WORDS.length];
+        d.drawer = nextDrawer; d.word = w; d.img = ''; d.status = 'drawing'; d.lastGuess = ''; d.winner = '';
+        saveState(false, 'games'); renderAll();
+      }
+
+      // Keyboard support for Wordle & 2048 on desktop
+      document.addEventListener('keydown', (ev) => {
+        if (!isUnlocked || currentTab !== 'games') return;
+        if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+        if (activeGameTab === 'wordle') {
+          if (ev.key === 'Backspace') handleWordleKey('BACK');
+          else if (ev.key === 'Enter') handleWordleKey('ENTER');
+          else if (/^[a-zA-Z]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey) handleWordleKey(ev.key.toUpperCase());
+        } else if (activeGameTab === 'g2048') {
+          const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+          if (map[ev.key]) { ev.preventDefault(); move2048(map[ev.key]); }
+        }
+      });
+
+      function renderGames() {
+        const g = ensureGamesState();
+        if (!memCards.length) initMemoryGame();
+        if (g2048Grid.every(v => v === 0)) init2048();
+        const nameA = getName('A'), nameB = getName('B');
+        const avA = state.profiles.A.avatar || '💙', avB = state.profiles.B.avatar || '🌸';
+
+        // Overall Championship Points across all 9 games
+        let ptsA = Number(g.ttt.scores.A || 0) + Number(g.c4.scores.A || 0) + Number(g.dots.scores.A || 0) + Number(g.wordle.wins?.A || 0) + Number(g.draw.scores.A || 0);
+        let ptsB = Number(g.ttt.scores.B || 0) + Number(g.c4.scores.B || 0) + Number(g.dots.scores.B || 0) + Number(g.wordle.wins?.B || 0) + Number(g.draw.scores.B || 0);
+        const rA = g.reflex.best.A, rB = g.reflex.best.B;
+        if (rA && (!rB || rA < rB)) ptsA += 2; else if (rB && (!rA || rB < rA)) ptsB += 2;
+        const mA = g.memory.bestTime.A, mB = g.memory.bestTime.B;
+        if (mA && (!mB || mA < mB)) ptsA += 2; else if (mB && (!mA || mB < mA)) ptsB += 2;
+        const maA = g.math.best.A || 0, maB = g.math.best.B || 0;
+        if (maA > maB) ptsA += 2; else if (maB > maA) ptsB += 2;
+        const g2A = g.g2048.best.A || 0, g2B = g.g2048.best.B || 0;
+        if (g2A > g2B) ptsA += 2; else if (g2B > g2A) ptsB += 2;
+
+        const leadA = ptsA > ptsB, leadB = ptsB > ptsA;
+
+        const gameTabs = [
+          { id: 'ttt', label: '❌⭕ Tic-Tac-Toe' },
+          { id: 'c4', label: '🔴🟡 Connect 4' },
+          { id: 'dots', label: '🟦 Dots & Boxes' },
+          { id: 'wordle', label: '🔤 Wordle Duel' },
+          { id: 'draw', label: '🎨 Draw & Guess' },
+          { id: 'math', label: '🧮 Math Sprint' },
+          { id: 'g2048', label: '🔢 2048' },
+          { id: 'reflex', label: '⚡ Reflex' },
+          { id: 'memory', label: '🧠 Memory' }
+        ];
+        if (!gameTabs.some(gt => gt.id === activeGameTab)) activeGameTab = 'ttt';
+
+        let gameBody = '';
+        if (activeGameTab === 'ttt') {
+          const t = g.ttt;
+          const isMyTurn = !t.winner && t.turn === currentUser;
+          const statusMsg = t.winner === 'draw' ? "It's a Draw! 🤝" : t.winner ? `🏆 ${getName(t.winner)} Wins!` : isMyTurn ? `✨ Your Turn (${currentUser === 'A' ? 'X' : 'O'})` : `⏳ Waiting for ${getName(t.turn)}...`;
+          gameBody = `
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div><h3 class="font-extrabold text-slate-900 text-base">Live Tic-Tac-Toe</h3><p class="text-xs font-semibold ${isMyTurn ? 'text-emerald-700' : 'text-slate-500'} mt-0.5">${statusMsg}</p></div>
+                <button data-action="game-ttt-reset" class="px-3.5 py-2 rounded-2xl glass-pill text-xs font-extrabold text-indigo-700 active:scale-95">${t.winner ? 'Rematch 🔄' : 'Restart'}</button>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5 max-w-[280px] mx-auto">
+                ${t.board.map((cell, idx) => {
+                  const isWin = (t.winLine || []).includes(idx);
+                  return `<button data-action="game-ttt-move" data-idx="${idx}" class="aspect-square rounded-2xl text-3xl font-black flex items-center justify-center active:scale-95 ${isWin ? 'bg-emerald-400/40 ring-2 ring-emerald-500' : 'glass-inset'} ${cell === 'A' ? 'text-indigo-600' : 'text-rose-500'}">${cell === 'A' ? '✕' : cell === 'B' ? '○' : ''}</button>`;
+                }).join('')}
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                <div class="glass-inset rounded-2xl py-2"><div class="text-[10px] font-bold text-slate-500 truncate">${escapeHtml(nameA)} (✕)</div><div class="font-extrabold text-indigo-700 text-base">${t.scores.A || 0}</div></div>
+                <div class="glass-inset rounded-2xl py-2"><div class="text-[10px] font-bold text-slate-500">Draws</div><div class="font-extrabold text-slate-700 text-base">${t.scores.draws || 0}</div></div>
+                <div class="glass-inset rounded-2xl py-2"><div class="text-[10px] font-bold text-slate-500 truncate">${escapeHtml(nameB)} (○)</div><div class="font-extrabold text-rose-600 text-base">${t.scores.B || 0}</div></div>
+              </div>
+            </div>`;
+        } else if (activeGameTab === 'c4') {
+          const c4 = g.c4, cols = c4.cols || 7, rows = c4.rows || 6;
+          const isMyTurn = !c4.winner && c4.turn === currentUser;
+          const statusMsg = c4.winner === 'draw' ? "Draw! 🤝" : c4.winner ? `🏆 ${getName(c4.winner)} Wins!` : isMyTurn ? `✨ Your Turn (${currentUser === 'A' ? '🔴' : '🟡'})` : `⏳ Waiting for ${getName(c4.turn)}...`;
+          gameBody = `
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div><h3 class="font-extrabold text-slate-900 text-base">Connect Four (${cols}×${rows})</h3><p class="text-xs font-semibold ${isMyTurn ? 'text-emerald-700' : 'text-slate-500'} mt-0.5">${statusMsg}</p></div>
+                <div class="flex items-center gap-1.5">
+                  <div class="flex items-center gap-1 glass-pill rounded-2xl px-1.5 py-1 text-xs font-extrabold">
+                    <button data-action="game-c4-size" data-delta="-1" class="w-6 h-6 rounded-xl bg-white/70 text-slate-700 active:scale-90">−</button>
+                    <span class="px-1 text-[11px] text-slate-700">${cols}×${rows}</span>
+                    <button data-action="game-c4-size" data-delta="1" class="w-6 h-6 rounded-xl bg-white/70 text-slate-700 active:scale-90">+</button>
+                  </div>
+                  <button data-action="game-c4-reset" class="px-3 py-2 rounded-2xl glass-pill text-xs font-extrabold text-indigo-700 active:scale-95">${c4.winner ? 'Rematch 🔄' : 'Restart'}</button>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-3xl bg-indigo-600/85 shadow-inner max-w-[360px] mx-auto">
+                <div class="grid gap-1.5" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
+                  ${c4.board.map((cell, idx) => {
+                    const col = idx % cols;
+                    const isWin = (c4.winCells || []).includes(idx);
+                    const disc = cell === 'A' ? 'bg-rose-500 shadow-inner' : cell === 'B' ? 'bg-amber-300 shadow-inner' : 'bg-white/85';
+                    return `<button data-action="game-c4-drop" data-col="${col}" class="aspect-square rounded-full ${disc} ${isWin ? 'ring-2 ring-emerald-300 scale-105' : ''} active:scale-90 transition-transform"></button>`;
+                  }).join('')}
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                <div class="glass-inset rounded-2xl py-2"><div class="text-[10px] font-bold text-slate-500 truncate">🔴 ${escapeHtml(nameA)}</div><div class="font-extrabold text-rose-600 text-base">${c4.scores.A || 0}</div></div>
+                <div class="glass-inset rounded-2xl py-2"><div class="text-[10px] font-bold text-slate-500">Draws</div><div class="font-extrabold text-slate-700 text-base">${c4.scores.draws || 0}</div></div>
+                <div class="glass-inset rounded-2xl py-2"><div class="text-[10px] font-bold text-slate-500 truncate">🟡 ${escapeHtml(nameB)}</div><div class="font-extrabold text-amber-600 text-base">${c4.scores.B || 0}</div></div>
+              </div>
+            </div>`;
+        } else if (activeGameTab === 'dots') {
+          const db = g.dots, n = db.size || 4;
+          const cntA = db.boxes.filter(x => x === 'A').length, cntB = db.boxes.filter(x => x === 'B').length;
+          const isMyTurn = !db.winner && db.turn === currentUser;
+          const statusMsg = db.winner === 'draw' ? "Draw! 🤝" : db.winner ? `🏆 ${getName(db.winner)} Wins!` : isMyTurn ? `✨ Your Turn` : `⏳ Waiting for ${getName(db.turn)}...`;
+          const total = 2 * n + 1;
+          const boxPx = n >= 7 ? 26 : n >= 6 ? 31 : n === 5 ? 36 : n === 4 ? 44 : 54;
+          const colTpl = Array.from({ length: total }, (_, i) => i % 2 === 0 ? '12px' : '1fr').join(' ');
+          const rowTpl = Array.from({ length: total }, (_, i) => i % 2 === 0 ? '12px' : `${boxPx}px`).join(' ');
+          let gridCells = '';
+          for (let r = 0; r < total; r++) {
+            for (let c = 0; c < total; c++) {
+              const evenR = r % 2 === 0, evenC = c % 2 === 0;
+              if (evenR && evenC) {
+                gridCells += `<div class="w-2.5 h-2.5 rounded-full bg-slate-800 mx-auto my-auto"></div>`;
+              } else if (evenR && !evenC) {
+                const hIdx = (r / 2) * n + Math.floor(c / 2);
+                const owner = db.h[hIdx];
+                const cls = owner === 'A' ? 'bg-indigo-600' : owner === 'B' ? 'bg-rose-500' : 'bg-slate-300/80 hover:bg-indigo-300';
+                gridCells += `<button data-action="game-dots-edge" data-etype="h" data-idx="${hIdx}" class="h-3 w-full rounded-full ${cls} my-auto active:scale-95"></button>`;
+              } else if (!evenR && evenC) {
+                const vIdx = Math.floor(r / 2) * (n + 1) + (c / 2);
+                const owner = db.v[vIdx];
+                const cls = owner === 'A' ? 'bg-indigo-600' : owner === 'B' ? 'bg-rose-500' : 'bg-slate-300/80 hover:bg-indigo-300';
+                gridCells += `<button data-action="game-dots-edge" data-etype="v" data-idx="${vIdx}" class="w-3 h-full rounded-full ${cls} mx-auto active:scale-95"></button>`;
+              } else {
+                const bIdx = Math.floor(r / 2) * n + Math.floor(c / 2);
+                const owner = db.boxes[bIdx];
+                const cls = owner === 'A' ? 'bg-indigo-500/35 text-indigo-900' : owner === 'B' ? 'bg-rose-500/35 text-rose-900' : 'bg-white/25';
+                gridCells += `<div class="w-full h-full rounded-lg ${cls} flex items-center justify-center text-[11px] font-black">${owner ? escapeHtml(getName(owner).charAt(0)) : ''}</div>`;
+              }
+            }
+          }
+          gameBody = `
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div><h3 class="font-extrabold text-slate-900 text-base">Dots &amp; Boxes (${n}×${n})</h3><p class="text-xs font-semibold ${isMyTurn ? 'text-emerald-700' : 'text-slate-500'} mt-0.5">${statusMsg}</p></div>
+                <div class="flex items-center gap-1.5">
+                  <div class="flex items-center gap-1 glass-pill rounded-2xl px-1.5 py-1 text-xs font-extrabold">
+                    <button data-action="game-dots-size" data-delta="-1" class="w-6 h-6 rounded-xl bg-white/70 text-slate-700 active:scale-90">−</button>
+                    <span class="px-1 text-[11px] text-slate-700">${n}×${n}</span>
+                    <button data-action="game-dots-size" data-delta="1" class="w-6 h-6 rounded-xl bg-white/70 text-slate-700 active:scale-90">+</button>
+                  </div>
+                  <button data-action="game-dots-reset" class="px-3 py-2 rounded-2xl glass-pill text-xs font-extrabold text-indigo-700 active:scale-95">${db.winner ? 'Rematch 🔄' : 'Restart'}</button>
+                </div>
+              </div>
+              <div class="max-w-[330px] mx-auto grid gap-0.5 p-2 rounded-2xl glass-inset" style="grid-template-columns: ${colTpl}; grid-template-rows: ${rowTpl};">
+                ${gridCells}
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 text-center text-xs">
+                <div class="glass-inset rounded-2xl p-2.5"><div class="text-[10px] font-bold text-slate-500">${escapeHtml(nameA)} Boxes • Wins</div><div class="font-extrabold text-indigo-700 text-sm">${cntA} boxes • ${db.scores.A || 0}W</div></div>
+                <div class="glass-inset rounded-2xl p-2.5"><div class="text-[10px] font-bold text-slate-500">${escapeHtml(nameB)} Boxes • Wins</div><div class="font-extrabold text-rose-600 text-sm">${cntB} boxes • ${db.scores.B || 0}W</div></div>
+              </div>
+            </div>`;
+        } else if (activeGameTab === 'wordle') {
+          const wd = g.wordle, len = wd.wordLen || 5, maxAtt = wd.maxAttempts || 6;
+          const target = wd.target || pickWordleTarget(len, wd.round || 1);
+          const me = wd[currentUser] || { guesses: [], status: 'playing' };
+          const partner = wd[getPartnerKey()] || { guesses: [], status: 'playing' };
+          const keyColors = {};
+          me.guesses.forEach(gw => {
+            const ev = evalWordleGuess(gw, target);
+            for (let i = 0; i < len; i++) {
+              const ch = gw[i], st = ev[i];
+              if (st === 'correct') keyColors[ch] = 'bg-emerald-500 text-white';
+              else if (st === 'present' && keyColors[ch] !== 'bg-emerald-500 text-white') keyColors[ch] = 'bg-amber-400 text-slate-900';
+              else if (!keyColors[ch]) keyColors[ch] = 'bg-slate-400/75 text-white';
+            }
+          });
+          const rowsHtml = Array.from({ length: maxAtt }, (_, r) => {
+            const word = me.guesses[r] || (r === me.guesses.length && me.status === 'playing' ? wordleInput : '');
+            const ev = me.guesses[r] ? evalWordleGuess(me.guesses[r], target) : null;
+            return `<div class="grid gap-1.5" style="grid-template-columns: repeat(${len}, minmax(0, 1fr));">${Array.from({ length: len }, (_, c) => {
+              const ch = word[c] || '';
+              let cls = 'glass-inset text-slate-900';
+              if (ev) {
+                cls = ev[c] === 'correct' ? 'bg-emerald-500 text-white' : ev[c] === 'present' ? 'bg-amber-400 text-slate-900' : 'bg-slate-500/75 text-white';
+              } else if (ch) cls = 'bg-white/75 ring-1 ring-indigo-400 text-slate-900';
+              return `<div class="aspect-square rounded-xl flex items-center justify-center font-black ${len >= 7 ? 'text-sm' : 'text-base'} ${cls}">${ch}</div>`;
+            }).join('')}</div>`;
+          }).join('');
+          const kbRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ENTER|ZXCVBNM|BACK'];
+          const kbHtml = kbRows.map(row => {
+            const keys = row.includes('|') ? ['ENTER', ...row.split('|')[1].split(''), 'BACK'] : row.split('');
+            return `<div class="flex justify-center gap-1">${keys.map(k => {
+              const cls = keyColors[k] || 'glass-pill text-slate-800';
+              const label = k === 'BACK' ? '⌫' : k === 'ENTER' ? 'OK' : k;
+              return `<button data-action="game-wordle-key" data-key="${k}" class="${k.length > 1 ? 'px-2.5 text-[11px]' : 'flex-1 max-w-[32px] text-xs'} h-10 rounded-xl font-extrabold ${cls} active:scale-95">${label}</button>`;
+            }).join('')}</div>`;
+          }).join('');
+          gameBody = `
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div><h3 class="font-extrabold text-slate-900 text-base">Unlimited Wordle Duel</h3><p class="text-[11px] text-slate-500">Round #${wd.round || 1} • ${len} letters • ${maxAtt} tries</p></div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full glass-pill text-indigo-700">${escapeHtml(getName(getPartnerKey()))}: ${partner.status === 'won' ? partner.guesses.length + '/' + maxAtt + ' 🏆' : partner.status === 'lost' ? 'X/' + maxAtt : partner.guesses.length + '/' + maxAtt}</span>
+                  <button data-action="game-wordle-next" class="px-3 py-1.5 rounded-2xl glass-btn-primary text-[11px] font-extrabold active:scale-95">Next Word 🔄</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-center gap-2 flex-wrap text-[11px] font-extrabold">
+                <div class="flex items-center gap-1 glass-pill rounded-2xl px-2 py-1">
+                  <span class="text-slate-500">Letters:</span>
+                  <button data-action="game-wordle-len" data-delta="-1" class="w-5 h-5 rounded-lg bg-white/75 text-slate-700 active:scale-90">−</button>
+                  <span class="px-1 text-indigo-700">${len}</span>
+                  <button data-action="game-wordle-len" data-delta="1" class="w-5 h-5 rounded-lg bg-white/75 text-slate-700 active:scale-90">+</button>
+                </div>
+                <div class="flex items-center gap-1 glass-pill rounded-2xl px-2 py-1">
+                  <span class="text-slate-500">Attempts:</span>
+                  <button data-action="game-wordle-att" data-delta="-1" class="w-5 h-5 rounded-lg bg-white/75 text-slate-700 active:scale-90">−</button>
+                  <span class="px-1 text-rose-600">${maxAtt}</span>
+                  <button data-action="game-wordle-att" data-delta="1" class="w-5 h-5 rounded-lg bg-white/75 text-slate-700 active:scale-90">+</button>
+                </div>
+              </div>
+              <div class="${len >= 7 ? 'max-w-[295px]' : len === 6 ? 'max-w-[265px]' : 'max-w-[235px]'} mx-auto space-y-1.5">${rowsHtml}</div>
+              ${me.status !== 'playing' ? `<div class="text-center text-xs font-extrabold text-indigo-800 glass-tint-violet rounded-2xl py-2">${me.status === 'won' ? `Solved in ${me.guesses.length}/${maxAtt}! 🎉` : `Word was ${target}`}</div>` : ''}
+              <div class="space-y-1.5 pt-1">${kbHtml}</div>
+            </div>`;
+        } else if (activeGameTab === 'draw') {
+          const d = g.draw;
+          const amDrawer = d.drawer === currentUser;
+          gameBody = `
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-slate-900 text-base">Draw &amp; Guess 🎨</h3>
+                  <p class="text-xs font-semibold text-slate-600">${amDrawer ? `Draw: <span class="font-black text-indigo-700">${escapeHtml(d.word)}</span>` : `${escapeHtml(getName(d.drawer))} is drawing!`}</p>
+                </div>
+                <button data-action="game-draw-new" class="px-3 py-1.5 rounded-2xl glass-pill text-xs font-extrabold text-indigo-700 active:scale-95">New Word 🔄</button>
+              </div>
+              ${amDrawer ? `
+                <div class="space-y-2.5">
+                  <canvas id="drawGuessCanvas" width="320" height="220" class="w-full max-w-[340px] mx-auto block rounded-2xl bg-white border border-white/80 shadow-inner touch-none"></canvas>
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5">
+                      ${['#1E293B','#EF4444','#3B82F6','#10B981','#F59E0B','#EC4899','#FFFFFF'].map(col => `
+                        <button data-action="game-draw-color" data-color="${col}" class="w-6 h-6 rounded-full border-2 ${drawColor === col ? 'border-indigo-600 scale-110' : 'border-white'}" style="background:${col}"></button>
+                      `).join('')}
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button data-action="game-draw-clear" class="px-2.5 py-1.5 rounded-xl glass-pill text-[11px] font-bold text-slate-700">Clear</button>
+                      <button data-action="game-draw-send" class="px-3 py-1.5 rounded-xl glass-btn-primary text-[11px] font-extrabold">Send Drawing ✨</button>
+                    </div>
+                  </div>
+                  ${d.lastGuess ? `<p class="text-xs text-center font-bold text-indigo-700">${escapeHtml(getName(getPartnerKey()))} guessed: "${escapeHtml(d.lastGuess)}" ${d.status === 'solved' ? '✅' : ''}</p>` : ''}
+                </div>
+              ` : `
+                <div class="space-y-3 text-center">
+                  ${d.img ? `<img src="${d.img}" alt="Drawing" class="w-full max-w-[340px] mx-auto rounded-2xl bg-white border border-white/80 shadow" />` : `<div class="h-44 rounded-2xl glass-inset flex items-center justify-center text-xs font-semibold text-slate-500">Waiting for ${escapeHtml(getName(d.drawer))} to draw &amp; send...</div>`}
+                  ${d.status === 'solved' ? `
+                    <div class="glass-tint-mint rounded-2xl py-2.5 text-xs font-extrabold text-emerald-900">🎉 Guessed it! It was "${escapeHtml(d.word)}"! Tap New Word to swap turns.</div>
+                  ` : `
+                    <div class="flex gap-2">
+                      <input id="drawGuessField" type="text" value="${escapeHtml(drawGuessInput)}" placeholder="Type your guess..." class="flex-1 px-3.5 py-2 rounded-2xl glass-inset text-sm font-medium focus:outline-none" />
+                      <button data-action="game-draw-guess" class="px-4 py-2 rounded-2xl glass-btn-primary text-xs font-extrabold shrink-0">Guess</button>
+                    </div>
+                  `}
+                </div>
+              `}
+            </div>`;
+        } else if (activeGameTab === 'math') {
+          gameBody = `
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-4 text-center">
+              <div class="flex items-center justify-between">
+                <div class="text-left"><h3 class="font-extrabold text-slate-900 text-base">Quick Math Sprint (30s)</h3><p class="text-xs text-slate-500">Highest score wins +2 Championship Pts!</p></div>
+                <span id="mathTimeBadge" class="px-3 py-1 rounded-full ${mathRunning ? 'bg-rose-500 text-white' : 'glass-pill text-slate-700'} text-xs font-black">${mathTimeLeft}s</span>
+              </div>
+              ${mathRunning ? `
+                <div class="glass-tint-violet rounded-3xl p-5 space-y-4">
+                  <div class="text-xs font-extrabold text-indigo-700">Score: ${mathScore}</div>
+                  <div class="text-3xl font-black text-slate-900">${escapeHtml(mathQuestion.text)}</div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    ${mathQuestion.opts.map(o => `<button data-action="game-math-ans" data-val="${o}" class="py-3 rounded-2xl glass-strong text-lg font-black text-slate-900 active:scale-95">${o}</button>`).join('')}
+                  </div>
+                </div>
+              ` : `
+                <div class="glass-tint-violet rounded-3xl p-6 space-y-3">
+                  <div class="text-2xl font-black text-slate-900">${g.math.last[currentUser] ? `Last Score: ${g.math.last[currentUser]}` : 'Ready to Sprint? 🧮'}</div>
+                  <button data-action="game-math-start" class="px-6 py-3 rounded-2xl glass-btn-primary text-sm font-extrabold active:scale-95">Start 30s Sprint ⚡</button>
+                </div>
+              `}
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="glass-inset rounded-2xl p-2.5"><div class="text-[11px] font-bold text-slate-500">${avA} ${escapeHtml(nameA)} Best</div><div class="text-lg font-black text-indigo-700">${maA}</div></div>
+                <div class="glass-inset rounded-2xl p-2.5"><div class="text-[11px] font-bold text-slate-500">${avB} ${escapeHtml(nameB)} Best</div><div class="text-lg font-black text-rose-600">${maB}</div></div>
+              </div>
+            </div>`;
+        } else if (activeGameTab === 'g2048') {
+          const tileColor = (v) => {
+            const m = { 0:'bg-white/25 text-transparent', 2:'bg-white/85 text-slate-800', 4:'bg-amber-100/90 text-slate-900', 8:'bg-orange-300 text-white', 16:'bg-orange-400 text-white', 32:'bg-rose-400 text-white', 64:'bg-rose-600 text-white', 128:'bg-amber-400 text-white', 256:'bg-amber-500 text-white', 512:'bg-indigo-500 text-white', 1024:'bg-indigo-600 text-white', 2048:'bg-emerald-500 text-white' };
+            return m[v] || 'bg-fuchsia-600 text-white';
+          };
+          gameBody = `
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div><h3 class="font-extrabold text-slate-900 text-base">2048 Battle</h3><p class="text-xs font-bold text-indigo-700">Score: ${g2048Score} ${g2048Over ? '• Game Over' : ''}</p></div>
+                <button data-action="game-2048-reset" class="px-3.5 py-2 rounded-2xl glass-pill text-xs font-extrabold text-indigo-700 active:scale-95">New Game 🔄</button>
+              </div>
+              <div id="g2048Board" class="max-w-[290px] mx-auto p-2 rounded-3xl bg-slate-800/15 grid grid-cols-4 gap-2 touch-none select-none">
+                ${g2048Grid.map(v => `<div class="aspect-square rounded-2xl flex items-center justify-center font-black ${v >= 100 ? 'text-lg' : 'text-xl'} ${tileColor(v)} shadow-sm">${v || ''}</div>`).join('')}
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 max-w-[240px] mx-auto">
+                <button data-action="game-2048-move" data-dir="left" class="py-2 rounded-xl glass-pill text-sm font-black">◀</button>
+                <button data-action="game-2048-move" data-dir="up" class="py-2 rounded-xl glass-pill text-sm font-black">▲</button>
+                <button data-action="game-2048-move" data-dir="down" class="py-2 rounded-xl glass-pill text-sm font-black">▼</button>
+                <button data-action="game-2048-move" data-dir="right" class="py-2 rounded-xl glass-pill text-sm font-black">▶</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 text-center">
+                <div class="glass-inset rounded-2xl p-2.5"><div class="text-[11px] font-bold text-slate-500">${avA} ${escapeHtml(nameA)} Best</div><div class="text-base font-black text-indigo-700">${g2A}</div></div>
+                <div class="glass-inset rounded-2xl p-2.5"><div class="text-[11px] font-bold text-slate-500">${avB} ${escapeHtml(nameB)} Best</div><div class="text-base font-black text-rose-600">${g2B}</div></div>
+              </div>
+            </div>`;
+        } else if (activeGameTab === 'reflex') {
+          let padBg = 'glass-tint-violet text-slate-800', padTitle = 'Tap to Start Reflex Duel ⚡', padSub = 'Wait for bright green, then tap as fast as you can!';
+          if (reflexPhase === 'waiting') { padBg = 'bg-amber-400/80 text-amber-950'; padTitle = 'Wait for Green...'; padSub = 'Do not tap yet!'; }
+          else if (reflexPhase === 'go') { padBg = 'bg-emerald-500 text-white shadow-xl shadow-emerald-500/40'; padTitle = 'TAP NOW!! ⚡'; padSub = 'GO GO GO!'; }
+          else if (reflexPhase === 'early') { padBg = 'bg-rose-500/85 text-white'; padTitle = 'Too Soon! 😅'; padSub = 'Tap again to retry'; }
+          else if (reflexPhase === 'result') { padBg = 'glass-tint-mint text-slate-900'; padTitle = `${reflexLastMs} ms`; padSub = 'Tap to beat your record!'; }
+          gameBody = `
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+              <div><h3 class="font-extrabold text-slate-900 text-base">Reflex Speed Duel</h3><p class="text-xs text-slate-500">Lowest milliseconds wins +2 Championship Points!</p></div>
+              <button data-action="game-reflex-tap" class="w-full h-48 rounded-3xl flex flex-col items-center justify-center text-center p-5 active:scale-[0.98] ${padBg}"><div class="text-2xl font-black">${padTitle}</div><div class="text-xs font-semibold opacity-85 mt-1.5">${padSub}</div></button>
+              <div class="grid grid-cols-2 gap-2.5 text-center">
+                <div class="glass-inset rounded-2xl p-3"><div class="text-[11px] font-bold text-slate-500">${avA} ${escapeHtml(nameA)} Best</div><div class="text-lg font-black text-indigo-700">${rA ? rA + ' ms' : '—'}</div></div>
+                <div class="glass-inset rounded-2xl p-3"><div class="text-[11px] font-bold text-slate-500">${avB} ${escapeHtml(nameB)} Best</div><div class="text-lg font-black text-rose-600">${rB ? rB + ' ms' : '—'}</div></div>
+              </div>
+            </div>`;
+        } else {
+          gameBody = `
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div><h3 class="font-extrabold text-slate-900 text-base">Memory Match Sprint</h3><p class="text-xs text-slate-500">Moves: <span class="font-bold text-slate-800">${memMoves}</span> • Time: <span id="memTimerLabel" class="font-bold text-slate-800">${memElapsedSec}s</span></p></div>
+                <button data-action="game-mem-reset" class="px-3.5 py-2 rounded-2xl glass-pill text-xs font-extrabold text-indigo-700 active:scale-95">New Shuffle 🔀</button>
+              </div>
+              <div class="grid grid-cols-4 gap-2 max-w-[320px] mx-auto">
+                ${memCards.map((c, idx) => {
+                  const revealed = c.matched || memFlipped.includes(idx);
+                  return `<button data-action="game-mem-flip" data-idx="${idx}" class="aspect-square rounded-2xl text-2xl flex items-center justify-center active:scale-95 ${c.matched ? 'bg-emerald-400/35 ring-1 ring-emerald-400' : revealed ? 'bg-white/80 shadow-md' : 'glass-btn-primary'}">${revealed ? c.emoji : '✦'}</button>`;
+                }).join('')}
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 text-center">
+                <div class="glass-inset rounded-2xl p-2.5"><div class="text-[11px] font-bold text-slate-500">${avA} ${escapeHtml(nameA)} Best</div><div class="text-sm font-black text-indigo-700">${mA ? mA + 's' : '—'}${g.memory.bestMoves.A ? ' · ' + g.memory.bestMoves.A + 'm' : ''}</div></div>
+                <div class="glass-inset rounded-2xl p-2.5"><div class="text-[11px] font-bold text-slate-500">${avB} ${escapeHtml(nameB)} Best</div><div class="text-sm font-black text-rose-600">${mB ? mB + 's' : '—'}${g.memory.bestMoves.B ? ' · ' + g.memory.bestMoves.B + 'm' : ''}</div></div>
+              </div>
+            </div>`;
+        }
+
+        if (activeGameTab === 'draw') setTimeout(initDrawCanvas, 0);
+        if (activeGameTab === 'g2048') {
+          setTimeout(() => {
+            const b = document.getElementById('g2048Board');
+            if (!b || b.dataset.swipeBound === '1') return;
+            b.dataset.swipeBound = '1';
+            b.addEventListener('touchstart', (ev) => { if (ev.touches.length === 1) g2048TouchStart = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }; }, { passive: true });
+            b.addEventListener('touchend', (ev) => {
+              if (!g2048TouchStart || !ev.changedTouches.length) return;
+              const dx = ev.changedTouches[0].clientX - g2048TouchStart.x;
+              const dy = ev.changedTouches[0].clientY - g2048TouchStart.y;
+              g2048TouchStart = null;
+              if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+              if (Math.abs(dx) > Math.abs(dy)) move2048(dx > 0 ? 'right' : 'left');
+              else move2048(dy > 0 ? 'down' : 'up');
+            }, { passive: true });
+          }, 0);
+        }
+
+        return `
+          <div class="space-y-4 animate-in">
+            <div class="glass-tint-violet rounded-3xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div><span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">Couple's Arcade</span><h2 class="text-lg font-extrabold text-slate-900">Head-to-Head Scoreboard</h2></div>
+                <span class="text-xl">🏆</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="glass-card rounded-2xl p-3 flex items-center justify-between">
+                  <div class="min-w-0"><div class="text-xs font-extrabold text-slate-800 truncate">${avA} ${escapeHtml(nameA)} ${leadA ? '👑' : ''}</div><div class="text-[10px] font-semibold text-slate-500">Championship Pts</div></div>
+                  <div class="text-2xl font-black text-indigo-700">${ptsA}</div>
+                </div>
+                <div class="glass-card rounded-2xl p-3 flex items-center justify-between">
+                  <div class="min-w-0"><div class="text-xs font-extrabold text-slate-800 truncate">${avB} ${escapeHtml(nameB)} ${leadB ? '👑' : ''}</div><div class="text-[10px] font-semibold text-slate-500">Championship Pts</div></div>
+                  <div class="text-2xl font-black text-rose-600">${ptsB}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${gameTabs.map(gt => `<button data-action="set-game-tab" data-tab="${gt.id}" class="shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold transition-all active:scale-95 ${activeGameTab === gt.id ? 'glass-btn-primary' : 'glass-pill text-slate-700'}">${gt.label}</button>`).join('')}
+            </div>
+
+            ${gameBody}
+          </div>
+        `;
+      }
+
       function renderVisionBoardView() {
         if (!Array.isArray(state.visionBoard)) state.visionBoard = [];
         const nameA = getName('A'), nameB = getName('B');
@@ -5227,11 +6362,126 @@
         `;
       }
 
+      const TAB_SLIDE_ORDER = ['home', 'chat', 'timetable', 'exams', 'daily', 'plans', 'events', 'goals', 'vision', 'games'];
+      const SWIPE_MAIN_TABS = ['home', 'chat', 'timetable', 'exams', 'daily'];
+      let pendingTabSlideDir = '';
+
+      function switchTab(nextTab) {
+        if (!nextTab || nextTab === currentTab) return;
+        const prevIdx = TAB_SLIDE_ORDER.indexOf(currentTab);
+        const nextIdx = TAB_SLIDE_ORDER.indexOf(nextTab);
+        if (prevIdx >= 0 && nextIdx >= 0) {
+          pendingTabSlideDir = nextIdx > prevIdx ? 'left' : 'right';
+        } else {
+          pendingTabSlideDir = 'left';
+        }
+        currentTab = nextTab;
+        renderAll();
+        if (currentTab !== 'chat') {
+          try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
+        }
+      }
+
+      function updateMobNavSlider() {
+        const nav = document.getElementById('mobileNav');
+        const slider = document.getElementById('mobNavSlider');
+        if (!nav || !slider) return;
+        const activeBtn = nav.querySelector(`.mob-nav-btn[data-nav="${currentTab}"]`)
+          || (['plans', 'events', 'goals', 'vision', 'games'].includes(currentTab) ? nav.querySelector('#mobMoreBtn') : null);
+        if (!activeBtn || activeBtn.offsetWidth === 0) {
+          slider.style.opacity = '0';
+          return;
+        }
+        slider.style.opacity = '1';
+        slider.style.width = activeBtn.offsetWidth + 'px';
+        slider.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
+      }
+      window.addEventListener('resize', () => requestAnimationFrame(updateMobNavSlider));
+
+      // Interactive finger-follow horizontal swipe to glide smoothly between tabs
+      (function attachTabSwipe() {
+        let sx = 0, sy = 0, tracking = false, draggingX = false, lastDx = 0;
+        const resetDrag = (animateBack = true) => {
+          const main = document.getElementById('mainContent');
+          if (!main) return;
+          if (animateBack) {
+            main.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
+            main.style.transform = 'translate3d(0, 0, 0)';
+            main.style.opacity = '1';
+            setTimeout(() => { main.style.transition = ''; main.style.transform = ''; main.style.opacity = ''; }, 250);
+          } else {
+            main.style.transition = '';
+            main.style.transform = '';
+            main.style.opacity = '';
+          }
+        };
+        document.addEventListener('touchstart', (ev) => {
+          if (!isUnlocked || ev.touches.length !== 1) return;
+          if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+          const target = ev.target;
+          if (!target || target.closest('#chatMessagesBox, .overflow-x-auto, input, textarea, select, button[data-action], #directCallOverlay, #g2048Board, #drawGuessCanvas')) return;
+          if (SWIPE_MAIN_TABS.indexOf(currentTab) < 0) return;
+          sx = ev.touches[0].clientX;
+          sy = ev.touches[0].clientY;
+          lastDx = 0;
+          draggingX = false;
+          tracking = true;
+        }, { passive: true });
+        document.addEventListener('touchmove', (ev) => {
+          if (!tracking || !ev.touches || ev.touches.length !== 1) return;
+          const dx = ev.touches[0].clientX - sx;
+          const dy = ev.touches[0].clientY - sy;
+          if (!draggingX) {
+            if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) { tracking = false; return; }
+            if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.35) draggingX = true;
+          }
+          if (draggingX) {
+            const idx = SWIPE_MAIN_TABS.indexOf(currentTab);
+            const atEdge = (dx > 0 && idx === 0) || (dx < 0 && idx === SWIPE_MAIN_TABS.length - 1);
+            const damp = atEdge ? 0.16 : 0.48;
+            lastDx = dx;
+            const main = document.getElementById('mainContent');
+            if (main) {
+              main.style.transition = 'none';
+              main.style.transform = `translate3d(${Math.round(dx * damp)}px, 0, 0)`;
+              main.style.opacity = String(Math.max(0.55, 1 - Math.abs(dx) / 520));
+            }
+          }
+        }, { passive: true });
+        document.addEventListener('touchend', (ev) => {
+          if (!tracking) return;
+          tracking = false;
+          const dx = ev.changedTouches && ev.changedTouches.length ? (ev.changedTouches[0].clientX - sx) : lastDx;
+          const dy = ev.changedTouches && ev.changedTouches.length ? (ev.changedTouches[0].clientY - sy) : 0;
+          const idx = SWIPE_MAIN_TABS.indexOf(currentTab);
+          if (draggingX && Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.25 && idx >= 0) {
+            resetDrag(false);
+            if (dx < 0 && idx < SWIPE_MAIN_TABS.length - 1) switchTab(SWIPE_MAIN_TABS[idx + 1]);
+            else if (dx > 0 && idx > 0) switchTab(SWIPE_MAIN_TABS[idx - 1]);
+            else resetDrag(true);
+          } else if (draggingX) {
+            resetDrag(true);
+          }
+          draggingX = false;
+        }, { passive: true });
+      })();
+
       function renderAll(opts = {}) {
         document.documentElement.classList.toggle('chat-lock', currentTab === 'chat');
         document.body.classList.toggle('chat-fullscreen', currentTab === 'chat');
         if (currentTab === 'chat') { window.scrollTo(0, 0); syncChatViewportBox(); }
+        requestAnimationFrame(updateMobNavSlider);
         const main = document.getElementById('mainContent');
+        if (main && pendingTabSlideDir) {
+          const dirClass = pendingTabSlideDir === 'left' ? 'tab-slide-left' : 'tab-slide-right';
+          pendingTabSlideDir = '';
+          main.classList.remove('tab-slide-left', 'tab-slide-right');
+          void main.offsetWidth;
+          main.classList.add(dirClass);
+          main.addEventListener('animationend', () => {
+            main.classList.remove('tab-slide-left', 'tab-slide-right');
+          }, { once: true });
+        }
 
         // WhatsApp-style ultra-fast in-place chat patching: NEVER destroy #chatInput or re-render hidden chrome!
         if (currentTab === 'chat') {
@@ -5387,6 +6637,7 @@
         else if (currentTab === 'events') pageHtml = renderEventsView();
         else if (currentTab === 'goals') pageHtml = renderGoalsView();
         else if (currentTab === 'vision') pageHtml = renderVisionBoardView();
+        else if (currentTab === 'games') pageHtml = renderGames();
         const viewingBanner = (viewProfile && viewProfile !== currentUser) ? `
           <div class="mb-3 px-3.5 py-2 rounded-2xl glass-tint-violet flex items-center justify-between gap-2 text-xs">
             <span class="font-bold text-indigo-900 truncate">👁️ Viewing <strong>${escapeHtml(getName(viewProfile))}</strong> (View only · Logged in as ${escapeHtml(getName(currentUser))})</span>
@@ -5783,7 +7034,7 @@
         if (closeModalBtn) closeModal(closeModalBtn.dataset.closeModal);
 
         const navBtn = e.target.closest('[data-nav]');
-        if (navBtn) { currentTab = navBtn.dataset.nav; renderAll(); return; }
+        if (navBtn) { switchTab(navBtn.dataset.nav); return; }
 
         const switchBtn = e.target.closest('[data-switch-user]');
         if (switchBtn) {
@@ -6256,6 +7507,68 @@
           toggleRtcCam();
         } else if (action === 'rtc-flip-cam') {
           flipRtcCamera();
+                } else if (action === 'set-game-tab') {
+          activeGameTab = actionBtn.dataset.tab || 'ttt';
+          renderAll();
+        } else if (action === 'game-ttt-move') {
+          handleTttMove(Number(actionBtn.dataset.idx));
+        } else if (action === 'game-ttt-reset') {
+          resetTttBoard();
+        } else if (action === 'game-c4-drop') {
+          handleC4Drop(Number(actionBtn.dataset.col));
+        } else if (action === 'game-c4-reset') {
+          resetC4Board();
+        } else if (action === 'game-dots-edge') {
+          handleDotsEdge(actionBtn.dataset.etype, Number(actionBtn.dataset.idx));
+        } else if (action === 'game-dots-reset') {
+          resetDotsBoard();
+        } else if (action === 'game-c4-size') {
+          stepC4Size(Number(actionBtn.dataset.delta || 0));
+        } else if (action === 'game-dots-size') {
+          stepDotsSize(Number(actionBtn.dataset.delta || 0));
+        } else if (action === 'game-wordle-next') {
+          startNextWordleRound(null, null);
+        } else if (action === 'game-wordle-len') {
+          const curLen = ensureGamesState().wordle.wordLen || 5;
+          startNextWordleRound(curLen + Number(actionBtn.dataset.delta || 0), null);
+        } else if (action === 'game-wordle-att') {
+          const curAtt = ensureGamesState().wordle.maxAttempts || 6;
+          startNextWordleRound(null, curAtt + Number(actionBtn.dataset.delta || 0));
+        } else if (action === 'game-wordle-key') {
+          handleWordleKey(actionBtn.dataset.key);
+        } else if (action === 'game-draw-color') {
+          drawColor = actionBtn.dataset.color || '#1E293B';
+          const cvs = document.getElementById('drawGuessCanvas');
+          const snap = cvs ? cvs.toDataURL() : '';
+          renderAll();
+          if (snap) setTimeout(() => {
+            const c2 = document.getElementById('drawGuessCanvas');
+            if (c2) { const im = new Image(); im.onload = () => c2.getContext('2d').drawImage(im, 0, 0); im.src = snap; }
+          }, 10);
+        } else if (action === 'game-draw-clear') {
+          const cvs = document.getElementById('drawGuessCanvas');
+          if (cvs) { const ctx = cvs.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cvs.width, cvs.height); }
+        } else if (action === 'game-draw-send') {
+          sendDrawingToPartner();
+        } else if (action === 'game-draw-guess') {
+          submitDrawGuess();
+        } else if (action === 'game-draw-new') {
+          startNewDrawRound();
+        } else if (action === 'game-math-start') {
+          startMathSprint();
+        } else if (action === 'game-math-ans') {
+          answerMathOption(actionBtn.dataset.val);
+        } else if (action === 'game-2048-move') {
+          move2048(actionBtn.dataset.dir);
+        } else if (action === 'game-2048-reset') {
+          init2048(); renderAll();
+        } else if (action === 'game-reflex-tap') {
+          handleReflexTap();
+        } else if (action === 'game-mem-flip') {
+          handleMemFlip(Number(actionBtn.dataset.idx));
+        } else if (action === 'game-mem-reset') {
+          initMemoryGame();
+          renderAll();
         } else if (action === 'set-owner-filter') {
           const sc = actionBtn.dataset.scope, own = actionBtn.dataset.owner || 'All';
           if (sc === 'exam') examOwnerFilter = own;
